@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './Navbar.css';
 
-const Navbar = () => {
+const Navbar = ({ onLoginClick }) => {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -32,7 +32,7 @@ const Navbar = () => {
       </div>
 
       <div className="nav-actions">
-        <button className="btn-primary" style={{ borderRadius: '4px' }}>Request Access</button>
+        <button className="btn-primary" style={{ borderRadius: '24px' }} onClick={onLoginClick}>Sign In</button>
       </div>
     </nav>
   );
