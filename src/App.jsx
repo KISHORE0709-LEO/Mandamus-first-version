@@ -18,9 +18,12 @@ function App() {
     <div className="app-container">
       <Navbar onLoginClick={() => setCurrentPage('auth')} />
       <HeroSection />
-      <ProblemStatement />
-      <Features />
-      <HowItWorks />
+      <div className="dynamic-flow-wrapper">
+        <div className="flow-background"></div>
+        <ProblemStatement />
+        <Features />
+        <HowItWorks />
+      </div>
       <Footer />
     </div>
   );

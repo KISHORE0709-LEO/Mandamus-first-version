@@ -91,3 +91,45 @@ button {
     padding: 60px 5%;
   }
 }
+
+/* Dynamic Flowing Background for lower sections */
+.dynamic-flow-wrapper {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.flow-background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  background-color: var(--bg-black);
+  background-image: 
+    radial-gradient(circle at 10% 20%, rgba(214, 40, 40, 0.1) 0%, transparent 30%),
+    radial-gradient(circle at 90% 60%, rgba(214, 40, 40, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(214, 40, 40, 0.12) 0%, transparent 40%);
+  background-attachment: fixed;
+}
+
+.flow-background::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: 
+    linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+  background-size: 60px 60px;
+  animation: gridPan 30s linear infinite;
+  opacity: 0.5;
+}
+
+@keyframes gridPan {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(60px); }
+}
