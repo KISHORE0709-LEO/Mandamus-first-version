@@ -22,13 +22,14 @@ const Navbar = () => {
           <span className="logo-text">MANDAMUS</span>
         </div>
         <div className="nav-links">
-          <a href="#features">Features</a>
-          <a href="#how-it-works">How It Works</a>
-          <a href="#tech-stack">Tech Stack</a>
-          <a href="#about">About</a>
+          <a href="#features">Summariser</a>
+          <a href="#features">Precedent Finder</a>
+          <a href="#features">Draft Generator</a>
+          <a href="#features">Scheduler</a>
+          <a href="#features">Virtual Hearing</a>
         </div>
         <div className="nav-actions">
-          <button className="btn-primary" style={{ borderRadius: '4px' }}>Request Access</button>
+          <button className="btn-primary" style={{ borderRadius: '24px' }}>Request Access</button>
         </div>
       </div>
     </nav>
