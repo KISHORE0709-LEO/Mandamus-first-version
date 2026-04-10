@@ -1,6 +1,7 @@
 .problem-section {
-  background-color: #0a0a0a;
+  background-color: transparent;
   color: var(--text-white);
+  overflow: visible;
 }
 
 .section-label {

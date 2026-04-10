@@ -4,13 +4,6 @@ import './HeroSection.css';
 const HeroSection = () => {
   return (
     <section className="hero-section">
-      <div className="dynamic-bg">
-        <div className="orb orb-1"></div>
-        <div className="orb orb-2"></div>
-        <div className="orb orb-3"></div>
-        <div className="grid-overlay"></div>
-      </div>
-      
       <div className="hero-container">
         <div className="hero-content">
           <div className="hero-tag">JUDICIAL AI PLATFORM</div>

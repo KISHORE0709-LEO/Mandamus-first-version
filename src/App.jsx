@@ -16,15 +16,22 @@ function App() {
 
   return (
     <div className="app-container">
-      <Navbar onLoginClick={() => setCurrentPage('auth')} />
-      <HeroSection />
-      <div className="dynamic-flow-wrapper">
-        <div className="flow-background"></div>
+      {/* Global Fixed Background (from HeroSection styles) */}
+      <div className="dynamic-bg" style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: 0 }}>
+        <div className="orb orb-1"></div>
+        <div className="orb orb-2"></div>
+        <div className="orb orb-3"></div>
+        <div className="grid-overlay"></div>
+      </div>
+
+      <div style={{ position: 'relative', zIndex: 1 }}>
+        <Navbar onLoginClick={() => setCurrentPage('auth')} />
+        <HeroSection />
         <ProblemStatement />
         <Features />
         <HowItWorks />
+        <Footer />
       </div>
-      <Footer />
     </div>
   );
 }

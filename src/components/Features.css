@@ -3,6 +3,7 @@
   background-color: transparent;
   padding: 100px 5%;
   z-index: 5;
+  overflow: hidden;
 }
 
 .features-header {
@@ -81,6 +82,7 @@
   font-weight: 700;
   margin-bottom: 20px;
   background: linear-gradient(90deg, #ffffff, #aaaaaa);
+  background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
