@@ -1,0 +1,223 @@
+.features-section {
+  background-color: var(--bg-black);
+  color: var(--text-white);
+  padding: 120px 5%;
+}
+
+.features-header {
+  text-align: center;
+  max-width: 800px;
+  margin: 0 auto 100px auto;
+}
+
+.features-headline {
+  font-size: 48px;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+
+.features-subtitle {
+  font-size: 18px;
+  color: var(--text-grey);
+}
+
+.feature-block {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1200px;
+  margin: 0 auto 120px auto;
+  gap: 60px;
+}
+
+.feature-block.reverse {
+  flex-direction: row-reverse;
+}
+
+.feature-content {
+  flex: 1;
+}
+
+.feature-tag {
+  display: inline-block;
+  background-color: var(--surface-medium);
+  color: var(--primary-red);
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 4px;
+  margin-bottom: 24px;
+}
+
+.feature-icon {
+  width: 32px;
+  height: 32px;
+  color: var(--primary-red);
+  margin-bottom: 16px;
+  display: block;
+}
+
+.feature-title {
+  font-size: 32px;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+
+.feature-desc {
+  font-size: 18px;
+  color: var(--text-grey);
+  line-height: 1.6;
+}
+
+.feature-visual {
+  flex: 1;
+  display: flex;
+  justify-content: flex-start;
+}
+.auto-right {
+  justify-content: flex-end;
+}
+
+/* Mockup base */
+.mockup-card, .mockup-list, .mockup-editor, .mockup-calendar, .mockup-video-grid {
+  background-color: var(--surface-dark);
+  border: 1px solid var(--border-red-glow);
+  border-radius: 8px;
+  padding: 24px;
+  width: 100%;
+  max-width: 480px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+
+/* 1. Smart Summariser */
+.mockup-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--surface-light);
+  padding-bottom: 12px;
+}
+.case-id { font-weight: 600; color: var(--text-white); }
+.badge-green { background: rgba(0, 128, 0, 0.2); color: #4ade80; padding: 2px 8px; border-radius: 12px; font-size: 12px; }
+
+.mockup-progress { margin-bottom: 24px; }
+.progress-text { font-size: 12px; color: var(--text-grey); margin-bottom: 8px; display: block; }
+.progress-bar { width: 100%; height: 6px; background-color: var(--surface-light); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; background-color: var(--primary-red); transition: width 1s ease; }
+
+.field-group { margin-bottom: 16px; }
+.field-label { font-size: 12px; color: var(--text-grey); margin-bottom: 6px; }
+.field-placeholder { background-color: var(--surface-light); height: 12px; border-radius: 4px; margin-bottom: 6px; }
+.short { width: 40%; }
+.medium { width: 70%; }
+.long { width: 100%; }
+
+/* 2. Precedent Finder */
+.mockup-list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid var(--surface-light);
+}
+.mockup-list-item:last-child { border-bottom: none; }
+.mockup-list-left { display: flex; flex-direction: column; gap: 4px; }
+.case-name { font-weight: 500; font-size: 14px; }
+.similarity-score { color: var(--primary-red); font-size: 12px; }
+.pill-convicted { background: rgba(214, 40, 40, 0.2); color: #ff6b6b; padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+.pill-acquitted { background: rgba(0, 128, 0, 0.2); color: #4ade80; padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+
+/* 3. Draft Generator */
+.editor-banner {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  padding: 8px;
+  text-align: center;
+  font-size: 12px;
+  border-radius: 4px;
+  margin-bottom: 20px;
+}
+.editor-content { padding: 12px; background: var(--surface-medium); border-radius: 4px; }
+.editor-section { font-size: 12px; font-weight: 600; color: var(--primary-red); margin-bottom: 8px; margin-top: 16px; }
+.editor-section:first-child { margin-top: 0; }
+.editor-lines { display: flex; flex-direction: column; gap: 6px; }
+.editor-line { height: 8px; background-color: var(--surface-light); border-radius: 4px; width: 100%; }
+.editor-line.short { width: 60%; }
+.editor-line.medium { width: 80%; }
+
+/* 4. Scheduler */
+.calendar-dates { display: flex; gap: 16px; margin-bottom: 24px; }
+.calendar-date {
+  flex: 1;
+  padding: 16px;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--surface-light);
+}
+.not-ready { background-color: var(--surface-medium); opacity: 0.5; }
+.ready { background-color: rgba(214, 40, 40, 0.1); border-color: var(--primary-red); }
+.c-date { font-weight: 600; font-size: 18px; }
+.c-status { font-size: 12px; font-weight: 500; }
+.ready .c-status { color: var(--primary-red); }
+.not-ready .c-status { color: var(--text-grey); }
+
+.calendar-checklist { display: flex; flex-direction: column; gap: 12px; }
+.checklist-item { font-size: 14px; }
+.checklist-item.checked { color: #4ade80; }
+.checklist-item.pending { color: var(--text-grey); }
+
+/* 5. Virtual Hearing */
+.video-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.video-tile {
+  background-color: var(--surface-medium);
+  height: 100px;
+  border-radius: 4px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.video-placeholder { font-size: 12px; color: var(--text-grey); }
+.video-badge {
+  position: absolute;
+  top: 8px; left: 8px;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.video-badge.verified { background-color: rgba(0, 128, 0, 0.2); color: #4ade80; }
+.video-badge.verifying { background-color: rgba(214, 40, 40, 0.2); color: var(--primary-red); }
+.spinner {
+  width: 8px; height: 8px;
+  border: 2px solid var(--primary-red);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+.video-footer { text-align: center; font-size: 12px; color: var(--text-grey); }
+
+@keyframes spin { 100% { transform: rotate(360deg); } }
+
+@media (max-width: 992px) {
+  .feature-block, .feature-block.reverse {
+    flex-direction: column;
+    text-align: center;
+  }
+  .feature-visual {
+    justify-content: center;
+    width: 100%;
+  }
+  .feature-icon {
+    margin: 0 auto 16px auto;
+  }
+}
