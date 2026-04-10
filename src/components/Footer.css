@@ -1,9 +1,21 @@
 .footer-section {
-  background-color: var(--bg-black);
-  border-top: 1px solid rgba(214, 40, 40, 0.2);
+  background-color: transparent;
+  position: relative;
   padding: 80px 5% 40px 5%;
   color: var(--text-white);
   font-family: 'Inter', sans-serif;
+}
+
+.footer-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 5%;
+  width: 90%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(214, 40, 40, 0.6), transparent);
+  box-shadow: 0 0 15px rgba(214, 40, 40, 0.8), 0 0 30px rgba(214, 40, 40, 0.4);
+  opacity: 0.6;
 }
 
 .footer-container {
