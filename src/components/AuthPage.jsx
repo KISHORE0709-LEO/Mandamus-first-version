@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './AuthPage.css';
 
-const AuthPage = ({ onNavigateBack }) => {
+const AuthPage = () => {
   const [authMode, setAuthMode] = useState('signin');
   const [isLoading, setIsLoading] = useState(false);
+  const navigate = useNavigate();
   
   const [formData, setFormData] = useState({
     fullName: '',
@@ -44,8 +46,7 @@ const AuthPage = ({ onNavigateBack }) => {
     setIsLoading(true);
     setTimeout(() => {
       setIsLoading(false);
-      alert("Successfully " + (authMode === 'signin' ? 'signed in' : 'registered') + "!");
-      onNavigateBack();
+      navigate('/dashboard');
     }, 1500);
   };
 
@@ -54,7 +55,7 @@ const AuthPage = ({ onNavigateBack }) => {
       {/* Dynamic secure animated background effect */}
       <div className="secure-bg-grid"></div>
       
-      <button className="auth-back-btn" onClick={onNavigateBack}>&larr; Back to Platform</button>
+      <button className="auth-back-btn" onClick={() => navigate('/')}>&larr; Back to Platform</button>
 
       <div className="auth-centered-container">
         <div className="auth-card-large">
@@ -154,3 +155,4 @@ const AuthPage = ({ onNavigateBack }) => {
 };
 
 export default AuthPage;
+
