@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './Navbar.css';
 
-const Navbar = ({ onLoginClick, isLoggedIn }) => {
+const Navbar = ({ onLoginClick }) => {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -23,33 +23,16 @@ const Navbar = ({ onLoginClick, isLoggedIn }) => {
 
       <div className="nav-capsule">
         <div className="nav-links">
-          {isLoggedIn ? (
-            <>
-              <a href="#summariser">Summariser</a>
-              <a href="#precedents">Precedent Finder</a>
-              <a href="#draft">Draft Generator</a>
-              <a href="#scheduler">Scheduler</a>
-              <a href="#virtual">Virtual Hearing</a>
-            </>
-          ) : (
-            <>
-              <a href="#home">Home</a>
-              <a href="#how-it-works">How it works</a>
-              <a href="#about-us">About us</a>
-            </>
-          )}
+          <a href="#features">Summariser</a>
+          <a href="#features">Precedent Finder</a>
+          <a href="#features">Draft Generator</a>
+          <a href="#features">Scheduler</a>
+          <a href="#features">Virtual Hearing</a>
         </div>
       </div>
 
       <div className="nav-actions">
-        {isLoggedIn ? (
-          <div className="user-profile">
-            <div className="user-avatar">J</div>
-            <span className="user-name">Justice Rao</span>
-          </div>
-        ) : (
-          <button className="btn-primary" style={{ borderRadius: '24px' }} onClick={onLoginClick}>Sign In</button>
-        )}
+        <button className="btn-primary" style={{ borderRadius: '24px' }} onClick={onLoginClick}>Sign In</button>
       </div>
     </nav>
   );

@@ -6,14 +6,12 @@ import Features from './components/Features';
 import HowItWorks from './components/HowItWorks';
 import Footer from './components/Footer';
 import AuthPage from './components/AuthPage';
-import AboutUs from './components/AboutUs';
 
 function App() {
   const [currentPage, setCurrentPage] = useState('landing');
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   if (currentPage === 'auth') {
-    return <AuthPage onNavigateBack={() => setCurrentPage('landing')} onLoginSuccess={() => setIsLoggedIn(true)} />;
+    return <AuthPage onNavigateBack={() => setCurrentPage('landing')} />;
   }
 
   return (
@@ -27,12 +25,11 @@ function App() {
       </div>
 
       <div style={{ position: 'relative', zIndex: 1 }}>
-        <Navbar onLoginClick={() => setCurrentPage('auth')} isLoggedIn={isLoggedIn} />
+        <Navbar onLoginClick={() => setCurrentPage('auth')} />
         <HeroSection />
         <ProblemStatement />
         <Features />
         <HowItWorks />
-        <AboutUs />
         <Footer />
       </div>
     </div>

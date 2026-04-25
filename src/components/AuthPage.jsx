@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import './AuthPage.css';
 
-const AuthPage = ({ onNavigateBack, onLoginSuccess }) => {
+const AuthPage = ({ onNavigateBack }) => {
   const [authMode, setAuthMode] = useState('signin');
   const [isLoading, setIsLoading] = useState(false);
   
@@ -44,9 +44,9 @@ const AuthPage = ({ onNavigateBack, onLoginSuccess }) => {
     setIsLoading(true);
     setTimeout(() => {
       setIsLoading(false);
-      if (onLoginSuccess) onLoginSuccess();
+      alert("Successfully " + (authMode === 'signin' ? 'signed in' : 'registered') + "!");
       onNavigateBack();
-    }, 1000);
+    }, 1500);
   };
 
   return (

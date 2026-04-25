@@ -3,7 +3,7 @@ import './HeroSection.css';
 
 const HeroSection = () => {
   return (
-    <section className="hero-section" id="home">
+    <section className="hero-section">
       <div className="hero-container">
         <div className="hero-content">
           <div className="hero-tag">JUDICIAL AI PLATFORM</div>
