@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://img.icons8.com/color/96/000000/law.png" alt="Mandamus Logo" width="80" height="80">
+  <img src="./public/Logo.png" alt="Mandamus Logo" width="100">
   <br/>
   <h1>MANDAMUS</h1>
   <strong>Judicial AI Platform | Justice Delayed is Justice Denied.</strong>
