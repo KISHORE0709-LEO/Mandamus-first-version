@@ -15,9 +15,7 @@ const Navbar = ({ onLoginClick }) => {
   return (
     <nav className={`navbar-wrapper ${scrolled ? 'navbar-scrolled' : ''}`}>
       <div className="logo-container">
-        <svg className="logo-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 2L12 22M12 2L4 6M12 2L20 6M4 6V10C4 12.2091 5.79086 14 8 14C10.2091 14 12 12.2091 12 10V6M20 6V10C20 12.2091 18.2091 14 16 14C13.7909 14 12 12.2091 12 10V6M4 14H20M12 22H6M12 22H18" stroke="var(--primary-red)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
+        <img src="/Logo.png" alt="Mandamus Logo" className="logo-icon" />
         <span className="logo-text">MANDAMUS</span>
       </div>
 
