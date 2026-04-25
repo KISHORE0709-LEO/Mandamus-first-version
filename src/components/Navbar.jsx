@@ -25,8 +25,8 @@ const Navbar = () => {
         <div className="nav-links">
           <Link to="/">Home</Link>
           <Link to="/how-it-works">How it works</Link>
-          <a href="#features">Features</a>
-          <a href="#problem">Problem</a>
+          <a href="/#features">Features</a>
+          <Link to="/about">About</Link>
         </div>
       </div>
 

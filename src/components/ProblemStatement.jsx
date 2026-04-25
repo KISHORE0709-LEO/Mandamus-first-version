@@ -4,7 +4,7 @@ import RevealOnScroll from './RevealOnScroll';
 
 const ProblemStatement = () => {
   return (
-    <section className="problem-section" id="about">
+    <section className="problem-section" id="problem">
       <div className="section-padding">
         <RevealOnScroll className="fade-in">
           <h3 className="section-label">THE CRISIS</h3>

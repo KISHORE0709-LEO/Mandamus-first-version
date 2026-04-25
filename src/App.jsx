@@ -9,6 +9,7 @@ import Footer from './components/Footer';
 import AuthPage from './components/AuthPage';
 import HowItWorksPage from './pages/HowItWorksPage';
 import FeaturesNavbar from './components/FeaturesNavbar';
+import AboutPage from './pages/AboutPage';
 
 const LandingPage = () => (
   <>
@@ -48,6 +49,7 @@ function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/how-it-works" element={<HowItWorksPage />} />
             <Route path="/login" element={<AuthPage />} />
+            <Route path="/about" element={<AboutPage />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
