@@ -5,9 +5,9 @@ const Footer = () => {
   return (
     <footer className="footer-section">
       <div className="footer-container">
-        
+
         <div className="footer-grid">
-          
+
           <div className="footer-brand-col">
             <div className="footer-logo">
               <img src="/Logo.png" alt="Mandamus Logo" className="footer-logo-icon" />
@@ -17,11 +17,11 @@ const Footer = () => {
               AI-powered judicial assistance platform solving the court backlog crisis. Enhancing the rule of law through technology.
             </p>
             <div className="footer-hackathon-credits">
-              <span className="credit-badge">Built for HackBricks 2026</span>
-              <span className="credit-team">Team Kalki &middot; MIT</span>
+              <span className="credit-badge">Built for Justice</span>
+              <span className="credit-team">Team Kalki &middot; NMIT</span>
             </div>
           </div>
-          
+
           <div className="footer-links-col">
             <h4 className="footer-heading">Platform</h4>
             <a href="#features">Smart Summariser</a>
@@ -44,7 +44,7 @@ const Footer = () => {
           </div>
 
         </div>
-        
+
         <div className="footer-bottom">
           <p>&copy; {new Date().getFullYear()} Mandamus. Mandamus is a decision-support tool. All judgements require mandatory human judicial review and approval. AI assists &mdash; judges decide.</p>
         </div>
