@@ -11,6 +11,7 @@ import Summarizer from './components/Summarizer';
 import FeaturesNavbar from './components/FeaturesNavbar';
 import HowItWorksPage from './pages/HowItWorksPage';
 import AboutPage from './pages/AboutPage';
+import VirtualHearing from './components/virtual_hearing/VirtualHearing';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
 const ProtectedRoute = ({ children }) => {
@@ -40,6 +41,8 @@ const Dashboard = () => {
     switch (activeFeature) {
       case 'summariser':
         return <Summarizer />;
+      case 'virtual':
+        return <VirtualHearing />;
       default:
         return (
           <div style={{ padding: '40px', textAlign: 'center' }}>
