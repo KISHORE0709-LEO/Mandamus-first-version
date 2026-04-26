@@ -9,6 +9,7 @@ import Footer from './components/Footer';
 import AuthPage from './components/AuthPage';
 import Summarizer from './components/Summarizer';
 import PrecedentFinder from './components/PrecedentFinder';
+import DraftGenerator from './components/DraftGenerator';
 import FeaturesNavbar from './components/FeaturesNavbar';
 import HowItWorksPage from './pages/HowItWorksPage';
 import AboutPage from './pages/AboutPage';
@@ -44,6 +45,8 @@ const Dashboard = () => {
         return <Summarizer />;
       case 'precedent':
         return <PrecedentFinder />;
+      case 'draft':
+        return <DraftGenerator />;
       case 'virtual':
         return <VirtualHearing />;
       default:
