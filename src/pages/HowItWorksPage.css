@@ -4,34 +4,8 @@
   color: #ffffff;
   font-family: 'Inter', sans-serif;
   overflow-x: hidden;
+  padding-top: 100px; /* Space for fixed navbar */
   padding-bottom: 80px;
-}
-
-.hiw-nav {
-  padding: 30px 50px;
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-
-.back-link {
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #888;
-  padding: 8px 16px;
-  border-radius: 20px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.back-link:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.3);
 }
 
 .hiw-header {
@@ -75,7 +49,7 @@
 .roadmap-section {
   position: relative;
   max-width: 1100px;
-  margin: 80px auto;
+  margin: 100px auto;
   padding: 0 20px;
 }
 
@@ -99,7 +73,7 @@
 .roadmap-list {
   display: flex;
   flex-direction: column;
-  gap: 60px;
+  gap: 100px; /* Increased for even, equal spacing */
   position: relative;
   z-index: 2;
 }

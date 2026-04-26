@@ -8,10 +8,11 @@ import {
   ShieldCheck, 
   Headset, 
   FileSignature, 
-  Rocket, 
-  ArrowLeft 
+  Rocket 
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
 import "./HowItWorksPage.css";
 
 const steps = [
@@ -107,12 +108,8 @@ const HowItWorksPage = () => {
 
   return (
     <div className="how-it-works-page">
-      <nav className="hiw-nav">
-        <button className="back-link" onClick={() => navigate('/')}>
-          <ArrowLeft size={18} /> Back to Home
-        </button>
-      </nav>
-
+      <Navbar />
+      
       <header className="hiw-header">
         <motion.span 
           className="header-tag"
@@ -159,6 +156,8 @@ const HowItWorksPage = () => {
           Get Started <Rocket size={18} />
         </motion.button>
       </footer>
+
+      <Footer />
     </div>
   );
 };
