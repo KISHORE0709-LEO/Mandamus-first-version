@@ -67,33 +67,67 @@ const RoadmapItem = ({ step, index }) => {
     <div className={`roadmap-item ${isEven ? "left" : "right"}`}>
       <motion.div 
         className="card-container"
-        initial={{ opacity: 0, x: isEven ? -50 : 50 }}
-        whileInView={{ opacity: 1, x: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.6, ease: "easeOut", delay: 0.1 }}
+        initial={{ opacity: 0, x: isEven ? -80 : 80, y: 30 }}
+        whileInView={{ opacity: 1, x: 0, y: 0 }}
+        viewport={{ once: true, margin: "-80px" }}
+        transition={{ duration: 0.7, ease: [0.25, 0.46, 0.45, 0.94], delay: 0.15 }}
       >
         <motion.div 
           className="step-card"
-          whileHover={{ y: -10, scale: 1.02 }}
-          transition={{ type: "spring", stiffness: 300 }}
+          whileHover={{ y: -12, scale: 1.03 }}
+          transition={{ type: "spring", stiffness: 300, damping: 20 }}
         >
-          <div className="card-icon-wrapper">
-            <step.icon className="card-icon" />
+          {/* Animated border overlay */}
+          <div className="card-border-glow"></div>
+          
+          {/* Shimmer line */}
+          <div className="card-shimmer"></div>
+
+          {/* Corner accents */}
+          <div className="corner-accent top-left"></div>
+          <div className="corner-accent top-right"></div>
+          <div className="corner-accent bottom-left"></div>
+          <div className="corner-accent bottom-right"></div>
+
+          <div className="card-inner">
+            <div className="card-header-row">
+              <div className="card-icon-wrapper">
+                <step.icon className="card-icon" />
+              </div>
+              <span className="step-tag">STEP {step.num}</span>
+            </div>
+            <h3 className="card-title">{step.title}</h3>
+            <p className="card-description">{step.desc}</p>
+            
+            {/* Bottom accent line */}
+            <div className="card-accent-line"></div>
           </div>
-          <h3 className="card-title">{step.title}</h3>
-          <p className="card-description">{step.desc}</p>
+
           <div className="card-glow"></div>
+          <div className="card-pulse"></div>
         </motion.div>
       </motion.div>
+
+      {/* Connector line from card to number */}
+      <div className="connector-line-wrapper">
+        <motion.div 
+          className="connector-line"
+          initial={{ scaleX: 0 }}
+          whileInView={{ scaleX: 1 }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.5, delay: 0.4 }}
+        />
+      </div>
 
       <div className="center-connector">
         <motion.div 
           className="number-circle"
-          initial={{ scale: 0, backgroundColor: "#333" }}
-          whileInView={{ scale: 1, backgroundColor: "#ff3b3b" }}
+          initial={{ scale: 0, rotate: -180 }}
+          whileInView={{ scale: 1, rotate: 0 }}
           viewport={{ once: true, margin: "-50px" }}
-          transition={{ duration: 0.5, type: "spring", bounce: 0.4 }}
+          transition={{ duration: 0.6, type: "spring", bounce: 0.4, delay: 0.3 }}
         >
+          <span className="number-ring"></span>
           {step.num}
         </motion.div>
       </div>

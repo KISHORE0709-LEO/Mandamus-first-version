@@ -7,13 +7,17 @@
   left: 0;
   z-index: 1000;
   pointer-events: none;
+  padding: 0 2rem;
+  box-sizing: border-box;
 }
 
 .features-capsule {
   pointer-events: auto;
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 1400px;
   padding: 0.5rem 1.5rem;
   background: rgba(10, 10, 10, 0.85);
   backdrop-filter: blur(12px);
@@ -44,6 +48,7 @@
   transition: all 0.3s ease;
   white-space: nowrap;
   padding: 0.5rem 0;
+  cursor: pointer;
 }
 
 .feature-link:hover, .feature-link.active {
@@ -56,20 +61,27 @@
 
 .user-actions {
   gap: 1rem;
+  margin-left: auto;
 }
 
 .action-icon-btn, .profile-toggle-btn {
   background: transparent;
   color: #888;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.3s ease;
   padding: 0;
+  cursor: pointer;
 }
 
 .action-icon-btn:hover, .profile-toggle-btn:hover {
   color: #fff;
+}
+
+.profile-toggle-btn.active {
+  color: var(--primary-red);
 }
 
 .action-icon-btn {
@@ -93,15 +105,50 @@
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
+.logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  color: #888;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.logout-btn:hover {
+  color: #ff3b3b;
+  border-color: rgba(255, 59, 59, 0.4);
+  background: rgba(255, 59, 59, 0.08);
+}
+
 @media (max-width: 768px) {
-  .features-capsule {
-    gap: 1rem;
-    padding: 0.8rem 1.5rem;
-    overflow-x: auto;
-    max-width: 90vw;
+  .features-nav-container {
+    padding: 0 1rem;
   }
-  
+
+  .features-capsule {
+    gap: 0.8rem;
+    padding: 0.8rem 1.2rem;
+    overflow-x: auto;
+    border-radius: 1.5rem;
+  }
+
   .feature-link {
-    font-size: 0.85rem;
+    font-size: 0.8rem;
+  }
+
+  .logout-btn span {
+    display: none;
+  }
+
+  .logout-btn {
+    padding: 6px;
+    border-radius: 50%;
   }
 }

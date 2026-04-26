@@ -8,6 +8,10 @@ import HowItWorks from './components/HowItWorks';
 import Footer from './components/Footer';
 import AuthPage from './components/AuthPage';
 import Summarizer from './components/Summarizer';
+import PrecedentFinder from './components/PrecedentFinder';
+import DraftGenerator from './components/DraftGenerator';
+import Scheduler from './components/Scheduler';
+import ProfilePage from './components/ProfilePage';
 import FeaturesNavbar from './components/FeaturesNavbar';
 import HowItWorksPage from './pages/HowItWorksPage';
 import AboutPage from './pages/AboutPage';
@@ -41,6 +45,14 @@ const Dashboard = () => {
     switch (activeFeature) {
       case 'summariser':
         return <Summarizer />;
+      case 'precedent':
+        return <PrecedentFinder />;
+      case 'draft':
+        return <DraftGenerator />;
+      case 'scheduler':
+        return <Scheduler />;
+      case 'profile':
+        return <ProfilePage />;
       case 'virtual':
         return <VirtualHearing />;
       default:
@@ -54,7 +66,9 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="dashboard-container" style={{ paddingTop: '100px', minHeight: '100vh' }}>
+    <div className="dashboard-container" style={{ paddingTop: '100px', minHeight: '100vh', background: '#000' }}>
+      {/* hide landing orbs on dashboard */}
+      <style>{`.dynamic-bg { display: none !important; }`}</style>
       <FeaturesNavbar onSelectFeature={setActiveFeature} activeFeature={activeFeature} />
       {renderContent()}
     </div>
