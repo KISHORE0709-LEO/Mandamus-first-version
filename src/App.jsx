@@ -8,6 +8,7 @@ import HowItWorks from './components/HowItWorks';
 import Footer from './components/Footer';
 import AuthPage from './components/AuthPage';
 import Summarizer from './components/Summarizer';
+import VirtualHearing from './components/VirtualHearing';
 import FeaturesNavbar from './components/FeaturesNavbar';
 import HowItWorksPage from './pages/HowItWorksPage';
 import AboutPage from './pages/AboutPage';
@@ -54,7 +55,9 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="dashboard-container" style={{ paddingTop: '100px', minHeight: '100vh' }}>
+    <div className="dashboard-container" style={{ paddingTop: '100px', minHeight: '100vh', background: '#000' }}>
+      {/* hide landing orbs on dashboard */}
+      <style>{`.dynamic-bg { display: none !important; }`}</style>
       <FeaturesNavbar onSelectFeature={setActiveFeature} activeFeature={activeFeature} />
       {renderContent()}
     </div>
