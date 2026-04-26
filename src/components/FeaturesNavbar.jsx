@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import { User, Bell } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import ProfileOverlay from './ProfileOverlay';
 import './FeaturesNavbar.css';
 
 const FeaturesNavbar = ({ onSelectFeature, activeFeature }) => {
   const { user } = useAuth();
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const features = [
     { id: 'summariser', name: 'Summariser' },
@@ -38,7 +36,10 @@ const FeaturesNavbar = ({ onSelectFeature, activeFeature }) => {
             <Bell size={20} />
             <span className="action-badge" />
           </button>
-          <button className="profile-toggle-btn" onClick={() => setIsProfileOpen(true)}>
+          <button
+            className={`profile-toggle-btn ${activeFeature === 'profile' ? 'active' : ''}`}
+            onClick={() => onSelectFeature('profile')}
+          >
             {user?.photoURL ? (
               <img src={user.photoURL} alt="User" className="nav-avatar" />
             ) : (
@@ -47,12 +48,6 @@ const FeaturesNavbar = ({ onSelectFeature, activeFeature }) => {
           </button>
         </div>
       </nav>
-
-      <ProfileOverlay 
-        isOpen={isProfileOpen} 
-        onClose={() => setIsProfileOpen(false)} 
-        user={user} 
-      />
     </div>
   );
 };

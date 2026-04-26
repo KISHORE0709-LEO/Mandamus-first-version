@@ -11,6 +11,7 @@ import Summarizer from './components/Summarizer';
 import PrecedentFinder from './components/PrecedentFinder';
 import DraftGenerator from './components/DraftGenerator';
 import Scheduler from './components/Scheduler';
+import ProfilePage from './components/ProfilePage';
 import FeaturesNavbar from './components/FeaturesNavbar';
 import HowItWorksPage from './pages/HowItWorksPage';
 import AboutPage from './pages/AboutPage';
@@ -50,6 +51,8 @@ const Dashboard = () => {
         return <DraftGenerator />;
       case 'scheduler':
         return <Scheduler />;
+      case 'profile':
+        return <ProfilePage />;
       case 'virtual':
         return <VirtualHearing />;
       default:
