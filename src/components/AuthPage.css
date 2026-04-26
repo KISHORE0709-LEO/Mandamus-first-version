@@ -267,6 +267,23 @@
   text-decoration: underline;
 }
 
+.auth-error-main {
+  background-color: rgba(214, 40, 40, 0.1);
+  border: 1px solid rgba(214, 40, 40, 0.3);
+  color: var(--primary-red);
+  padding: 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  text-align: center;
+  margin-bottom: 20px;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @media (max-width: 600px) {
   .auth-card-large {
     padding: 40px 24px;

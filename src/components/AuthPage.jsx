@@ -1,5 +1,10 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { 
+  createUserWithEmailAndPassword, 
+  signInWithEmailAndPassword, 
+  signInWithPopup,
+  updateProfile
+} from 'firebase/auth';
+import { auth, googleProvider } from '../lib/firebase';
 import './AuthPage.css';
 
 const AuthPage = () => {
@@ -31,7 +36,21 @@ const AuthPage = () => {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleGoogleSignIn = async () => {
+    setIsLoading(true);
+    setErrors({});
+    try {
+      await signInWithPopup(auth, googleProvider);
+      navigate('/dashboard');
+    } catch (error) {
+      console.error("Google Sign-In Error:", error);
+      setErrors({ google: 'Failed to sign in with Google. Please try again.' });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = {};
     if (authMode === 'signup' && !formData.fullName.trim()) newErrors.fullName = 'Full Name is required';
@@ -44,10 +63,34 @@ const AuthPage = () => {
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    setErrors({});
+
+    try {
+      if (authMode === 'signup') {
+        const userCredential = await createUserWithEmailAndPassword(auth, formData.email, formData.password);
+        await updateProfile(userCredential.user, {
+          displayName: formData.fullName
+        });
+      } else {
+        await signInWithEmailAndPassword(auth, formData.email, formData.password);
+      }
       navigate('/dashboard');
-    }, 1500);
+    } catch (error) {
+      console.error("Auth Error:", error);
+      const errorCode = error.code;
+      if (errorCode === 'auth/user-not-found' || errorCode === 'auth/wrong-password' || errorCode === 'auth/invalid-credential') {
+        newErrors.auth = 'Invalid email or password';
+      } else if (errorCode === 'auth/email-already-in-use') {
+        newErrors.email = 'Email already in use';
+      } else if (errorCode === 'auth/weak-password') {
+        newErrors.password = 'Password should be at least 6 characters';
+      } else {
+        newErrors.auth = 'An error occurred. Please try again.';
+      }
+      setErrors(newErrors);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -74,7 +117,7 @@ const AuthPage = () => {
             {authMode === 'signin' ? 'Sign in to access your Mandamus judicial workspace' : 'Join the secure AI judicial framework'}
           </p>
 
-          <button className="google-btn">
+          <button className="google-btn" onClick={handleGoogleSignIn} disabled={isLoading}>
             <svg viewBox="0 0 48 48" className="google-icon" xmlns="http://www.w3.org/2000/svg">
               <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
               <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
@@ -84,6 +127,9 @@ const AuthPage = () => {
             </svg>
             Continue with Google
           </button>
+
+          {errors.google && <div className="auth-error-main">{errors.google}</div>}
+          {errors.auth && <div className="auth-error-main">{errors.auth}</div>}
 
           <div className="auth-divider">
             <span className="divider-line"></span>
