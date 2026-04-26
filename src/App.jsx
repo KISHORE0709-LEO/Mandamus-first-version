@@ -8,7 +8,6 @@ import HowItWorks from './components/HowItWorks';
 import Footer from './components/Footer';
 import AuthPage from './components/AuthPage';
 import Summarizer from './components/Summarizer';
-import VirtualHearing from './components/VirtualHearing';
 import FeaturesNavbar from './components/FeaturesNavbar';
 import HowItWorksPage from './pages/HowItWorksPage';
 import AboutPage from './pages/AboutPage';
