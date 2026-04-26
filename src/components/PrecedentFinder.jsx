@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
 import { ExternalLink, SlidersHorizontal, ArrowRight, Terminal } from 'lucide-react';
+import {
+  ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid,
+  Tooltip, Legend, ResponsiveContainer
+} from 'recharts';
 import './PrecedentFinder.css';
 
 const cases = [
@@ -40,6 +44,50 @@ const cases = [
 
 const courtLevels = ['SUPREME', 'HIGH_COURT', 'DISTRICT'];
 const timeWindows = ['LAST_5Y', 'HISTORICAL'];
+
+const graphData = [
+  { year: '1990', all: 2,  supreme: 1,  bombay: 0, delhi: 1, orissa: 0, patna: 0 },
+  { year: '1993', all: 11, supreme: 4,  bombay: 2, delhi: 3, orissa: 1, patna: 0 },
+  { year: '1995', all: 5,  supreme: 2,  bombay: 1, delhi: 1, orissa: 0, patna: 0 },
+  { year: '1997', all: 7,  supreme: 3,  bombay: 1, delhi: 2, orissa: 0, patna: 0 },
+  { year: '1999', all: 6,  supreme: 2,  bombay: 2, delhi: 1, orissa: 0, patna: 0 },
+  { year: '2001', all: 4,  supreme: 1,  bombay: 1, delhi: 1, orissa: 0, patna: 0 },
+  { year: '2003', all: 8,  supreme: 3,  bombay: 2, delhi: 2, orissa: 0, patna: 0 },
+  { year: '2005', all: 13, supreme: 5,  bombay: 3, delhi: 3, orissa: 1, patna: 0 },
+  { year: '2007', all: 10, supreme: 4,  bombay: 2, delhi: 2, orissa: 1, patna: 0 },
+  { year: '2009', all: 14, supreme: 5,  bombay: 3, delhi: 3, orissa: 1, patna: 1 },
+  { year: '2011', all: 20, supreme: 7,  bombay: 4, delhi: 5, orissa: 2, patna: 1 },
+  { year: '2013', all: 17, supreme: 6,  bombay: 4, delhi: 4, orissa: 1, patna: 1 },
+  { year: '2015', all: 48, supreme: 14, bombay: 9, delhi: 12, orissa: 5, patna: 3 },
+  { year: '2017', all: 27, supreme: 9,  bombay: 6, delhi: 6, orissa: 3, patna: 2 },
+  { year: '2019', all: 43, supreme: 13, bombay: 9, delhi: 10, orissa: 4, patna: 3 },
+  { year: '2021', all: 31, supreme: 10, bombay: 7, delhi: 7, orissa: 3, patna: 3 },
+  { year: '2023', all: 133,supreme: 35, bombay: 28, delhi: 30, orissa: 18, patna: 14 },
+  { year: '2024', all: 116,supreme: 30, bombay: 24, delhi: 26, orissa: 16, patna: 12 },
+  { year: '2025', all: 79, supreme: 20, bombay: 16, delhi: 18, orissa: 10, patna: 8 },
+];
+
+const LEGEND = [
+  { key: 'supreme', label: 'Supreme Court of India', color: '#e02020' },
+  { key: 'bombay',  label: 'Bombay High Court',      color: '#c0392b' },
+  { key: 'delhi',   label: 'Delhi High Court',        color: '#7f1d1d' },
+  { key: 'orissa',  label: 'Orissa High Court',       color: '#991b1b' },
+  { key: 'patna',   label: 'Patna High Court',        color: '#450a0a' },
+];
+
+const CustomTooltip = ({ active, payload, label }) => {
+  if (!active || !payload?.length) return null;
+  return (
+    <div style={{ background: '#0d0d0d', border: '1px solid #2a2a2a', padding: '10px 14px', fontFamily: 'Inter, sans-serif' }}>
+      <div style={{ fontSize: '0.65rem', color: '#888', marginBottom: 6, letterSpacing: '0.06em' }}>{label}</div>
+      {payload.map(p => (
+        <div key={p.dataKey} style={{ fontSize: '0.72rem', color: p.color, marginBottom: 2 }}>
+          {p.name}: <strong>{p.value}</strong>
+        </div>
+      ))}
+    </div>
+  );
+};
 
 export default function PrecedentFinder() {
   const [query] = useState('Breach of fiduciary duty in minority shareholder oppression cases...');
@@ -99,6 +147,42 @@ export default function PrecedentFinder() {
 
       <div className="pf-divider" />
 
+      {/* PRECEDENT FREQUENCY GRAPH */}
+      <div className="pf-graph-section">
+        <div className="pf-graph-header">
+          <span className="pf-graph-title">PRECEDENT_FREQUENCY_ANALYSIS</span>
+          <span className="pf-graph-sub">CASE VOLUME BY COURT · TEMPORAL DISTRIBUTION</span>
+        </div>
+        <div className="pf-legend">
+          <div className="pf-legend-item">
+            <div className="pf-legend-line" />
+            <span>All Courts</span>
+          </div>
+          {LEGEND.map(l => (
+            <div className="pf-legend-item" key={l.key}>
+              <div className="pf-legend-box" style={{ background: l.color }} />
+              <span>{l.label}</span>
+            </div>
+          ))}
+        </div>
+        <ResponsiveContainer width="100%" height={280}>
+          <ComposedChart data={graphData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+            <CartesianGrid stroke="#1a1a1a" strokeDasharray="" vertical={true} />
+            <XAxis dataKey="year" tick={{ fill: '#555', fontSize: 10, fontFamily: 'Inter' }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill: '#555', fontSize: 10, fontFamily: 'Inter' }} axisLine={false} tickLine={false} />
+            <Tooltip content={<CustomTooltip />} />
+            {LEGEND.map(l => (
+              <Bar key={l.key} dataKey={l.key} name={l.label} stackId="a" fill={l.color} opacity={0.85} />
+            ))}
+            <Line type="monotone" dataKey="all" name="All Courts" stroke="#e02020"
+              strokeWidth={2} dot={{ r: 3, fill: '#e02020', strokeWidth: 0 }}
+              activeDot={{ r: 5, fill: '#e02020' }} />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div className="pf-divider" />
+
       {/* CASE CARDS */}
       <div className="pf-cases">
         {cases.map(c => (
@@ -137,16 +221,18 @@ export default function PrecedentFinder() {
         ))}
       </div>
 
-      {/* BOTTOM BAR */}
-      <div className="pf-bottom-bar">
-        <div className="pf-selected-count">{selected.size < 10 ? `0${selected.size}` : selected.size}</div>
-        <div className="pf-bottom-info">
-          <span className="pf-bottom-main">CASES_SELECTED</span>
-          <span className="pf-bottom-sub">READY_FOR_DRAFTING</span>
+      {/* BOTTOM BAR — only shows when cases selected */}
+      {selected.size > 0 && (
+        <div className="pf-bottom-bar">
+          <div className="pf-selected-count">{selected.size < 10 ? `0${selected.size}` : selected.size}</div>
+          <div className="pf-bottom-info">
+            <span className="pf-bottom-main">CASES_SELECTED</span>
+            <span className="pf-bottom-sub">READY_FOR_DRAFTING</span>
+          </div>
+          <button className="pf-clear" onClick={() => setSelected(new Set())}>CLEAR_QUEUE</button>
+          <button className="pf-draft-btn">USE_IN_DRAFT_GENERATOR <ArrowRight size={16} /></button>
         </div>
-        <button className="pf-clear" onClick={() => setSelected(new Set())}>CLEAR_QUEUE</button>
-        <button className="pf-draft-btn">USE_IN_DRAFT_GENERATOR <ArrowRight size={16} /></button>
-      </div>
+      )}
 
     </div>
   );
