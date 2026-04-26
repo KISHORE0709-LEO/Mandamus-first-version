@@ -53,35 +53,41 @@
   padding: 0 20px;
 }
 
-.vertical-line {
+.vertical-line-bg {
   position: absolute;
   left: 50%;
   top: 0;
   bottom: 0;
   width: 2px;
-  background: repeating-linear-gradient(
-    to bottom,
-    #ff3b3b 0,
-    #ff3b3b 8px,
-    transparent 8px,
-    transparent 16px
-  );
+  background: rgba(255, 255, 255, 0.05);
   transform: translateX(-50%);
   z-index: 1;
+}
+
+.vertical-line-progress {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ff3b3b;
+  transform: translateX(-50%);
+  z-index: 2;
+  box-shadow: 0 0 15px rgba(255, 59, 59, 0.4);
 }
 
 .roadmap-list {
   display: flex;
   flex-direction: column;
-  gap: 100px; /* Increased for even, equal spacing */
+  gap: 120px; /* Increased for perfect, even spacing */
   position: relative;
-  z-index: 2;
+  z-index: 3;
 }
 
 .roadmap-item {
   display: grid;
   grid-template-columns: 1fr 80px 1fr;
-  align-items: center;
+  align-items: center; /* This ensures perfect vertical centering with the number */
   width: 100%;
 }
 

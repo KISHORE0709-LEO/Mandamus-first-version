@@ -1,5 +1,5 @@
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useScroll, useSpring } from "framer-motion";
 import { 
   Lock, 
   LayoutDashboard, 
@@ -89,10 +89,10 @@ const RoadmapItem = ({ step, index }) => {
       <div className="center-connector">
         <motion.div 
           className="number-circle"
-          initial={{ scale: 0 }}
-          whileInView={{ scale: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.4, delay: 0.2 }}
+          initial={{ scale: 0, backgroundColor: "#333" }}
+          whileInView={{ scale: 1, backgroundColor: "#ff3b3b" }}
+          viewport={{ once: true, margin: "-50px" }}
+          transition={{ duration: 0.5, type: "spring", bounce: 0.4 }}
         >
           {step.num}
         </motion.div>
@@ -105,6 +105,12 @@ const RoadmapItem = ({ step, index }) => {
 
 const HowItWorksPage = () => {
   const navigate = useNavigate();
+  const { scrollYProgress } = useScroll();
+  const scaleY = useSpring(scrollYProgress, {
+    stiffness: 100,
+    damping: 30,
+    restDelta: 0.001
+  });
 
   return (
     <div className="how-it-works-page">
@@ -137,7 +143,11 @@ const HowItWorksPage = () => {
       </header>
 
       <div className="roadmap-section">
-        <div className="vertical-line"></div>
+        <div className="vertical-line-bg"></div>
+        <motion.div 
+          className="vertical-line-progress" 
+          style={{ scaleY, originY: 0 }}
+        />
         <div className="roadmap-list">
           {steps.map((step, index) => (
             <RoadmapItem key={step.num} step={step} index={index} />
