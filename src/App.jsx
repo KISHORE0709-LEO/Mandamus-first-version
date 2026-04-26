@@ -7,9 +7,20 @@ import Features from './components/Features';
 import HowItWorks from './components/HowItWorks';
 import Footer from './components/Footer';
 import AuthPage from './components/AuthPage';
-import HowItWorksPage from './pages/HowItWorksPage';
+import Summarizer from './components/Summarizer';
 import FeaturesNavbar from './components/FeaturesNavbar';
+import HowItWorksPage from './pages/HowItWorksPage';
 import AboutPage from './pages/AboutPage';
+import { AuthProvider, useAuth } from './context/AuthContext';
+
+const ProtectedRoute = ({ children }) => {
+  const { user, loading } = useAuth();
+  
+  if (loading) return null; 
+  if (!user) return <Navigate to="/login" />;
+  
+  return children;
+};
 
 const LandingPage = () => (
   <>
@@ -22,42 +33,54 @@ const LandingPage = () => (
   </>
 );
 
-const Dashboard = () => (
-  <div className="dashboard-container" style={{ paddingTop: '100px' }}>
-    <FeaturesNavbar />
-    <div style={{ padding: '40px', textAlign: 'center' }}>
-      <h1 style={{ color: 'var(--primary-red)', fontSize: '3rem', fontWeight: '800' }}>Welcome to the Digital Courtroom</h1>
-      <p style={{ color: 'var(--text-grey)', fontSize: '1.2rem', marginTop: '1rem' }}>Select a tool from the navigation bar above to begin.</p>
+const Dashboard = () => {
+  const [activeFeature, setActiveFeature] = React.useState('summariser');
+
+  const renderContent = () => {
+    switch (activeFeature) {
+      case 'summariser':
+        return <Summarizer />;
+      default:
+        return (
+          <div style={{ padding: '40px', textAlign: 'center' }}>
+            <h1 style={{ color: 'var(--primary-red)', fontSize: '3rem', fontWeight: '800' }}>Welcome to the Digital Courtroom</h1>
+            <p style={{ color: 'var(--text-grey)', fontSize: '1.2rem', marginTop: '1rem' }}>Module "{activeFeature}" is under development.</p>
+          </div>
+        );
+    }
+  };
+
+  return (
+    <div className="dashboard-container" style={{ paddingTop: '100px', minHeight: '100vh' }}>
+      <FeaturesNavbar onSelectFeature={setActiveFeature} activeFeature={activeFeature} />
+      {renderContent()}
     </div>
-  </div>
-);
+  );
+};
 
 function App() {
   return (
-    <Router>
-      <div className="app-container">
-        {/* Global Fixed Background */}
-        <div className="dynamic-bg" style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: 0 }}>
-          <div className="orb orb-1"></div>
-          <div className="orb orb-2"></div>
-          <div className="orb orb-3"></div>
-          <div className="grid-overlay"></div>
+    <AuthProvider>
+      <Router>
+        <div className="app-container">
+          <div style={{ position: 'relative', zIndex: 1 }}>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/how-it-works" element={<HowItWorksPage />} />
+              <Route path="/login" element={<AuthPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/dashboard" element={
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
+              } />
+              <Route path="*" element={<Navigate to="/" />} />
+            </Routes>
+          </div>
         </div>
-
-        <div style={{ position: 'relative', zIndex: 1 }}>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/how-it-works" element={<HowItWorksPage />} />
-            <Route path="/login" element={<AuthPage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="*" element={<Navigate to="/" />} />
-          </Routes>
-        </div>
-      </div>
-    </Router>
+      </Router>
+    </AuthProvider>
   );
 }
 
 export default App;
-

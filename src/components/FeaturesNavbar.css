@@ -13,30 +13,84 @@
   pointer-events: auto;
   display: flex;
   align-items: center;
-  gap: 2rem;
-  padding: 1rem 3rem;
+  gap: 1.5rem;
+  padding: 0.5rem 1.5rem;
   background: rgba(10, 10, 10, 0.85);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 5rem;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
-.feature-link {
-  color: #ffffff;
-  text-decoration: none;
-  font-size: 0.95rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  opacity: 0.8;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  white-space: nowrap;
+.nav-group {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
 }
 
-.feature-link:hover {
-  opacity: 1;
-  transform: translateY(-1px);
-  text-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+.nav-divider {
+  width: 1px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.feature-link {
+  background: transparent;
+  color: #888;
+  border: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+  padding: 0.5rem 0;
+}
+
+.feature-link:hover, .feature-link.active {
+  color: #fff;
+}
+
+.feature-link.active {
+  color: var(--primary-red);
+}
+
+.user-actions {
+  gap: 1rem;
+}
+
+.action-icon-btn, .profile-toggle-btn {
+  background: transparent;
+  color: #888;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  padding: 0;
+}
+
+.action-icon-btn:hover, .profile-toggle-btn:hover {
+  color: #fff;
+}
+
+.action-icon-btn {
+  position: relative;
+}
+
+.action-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 6px;
+  height: 6px;
+  background: var(--primary-red);
+  border-radius: 50%;
+}
+
+.nav-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 @media (max-width: 768px) {
