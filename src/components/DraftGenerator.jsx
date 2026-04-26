@@ -96,6 +96,17 @@ export default function DraftGenerator() {
             <div className="dg-statute-tags">
               {statutes.map(s => <span className="dg-statute-tag" key={s}>{s}</span>)}
             </div>
+            <div className="dg-statute-map-visual">
+              <div className="dg-map-grid">
+                {Array.from({length: 48}).map((_, i) => (
+                  <div key={i} className={`dg-map-cell ${[5,11,12,17,18,23,24,29,30,35].includes(i) ? 'dg-map-cell-active' : ''} ${[6,13,19,25,31].includes(i) ? 'dg-map-cell-mid' : ''}`} />
+                ))}
+              </div>
+              <div className="dg-map-footer">
+                <span>LOC_ACTIVE: CODE_771.A</span>
+                <span>SIGNAL: 98%</span>
+              </div>
+            </div>
           </div>
         </div>
 
