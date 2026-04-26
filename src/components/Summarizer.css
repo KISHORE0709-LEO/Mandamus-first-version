@@ -1,7 +1,9 @@
 .summarizer-wrapper {
   color: #ffffff;
-  padding: 40px 10%;
-  margin: 0;
+  padding: 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+  background-color: #000;
   min-height: 100vh;
 }
 
