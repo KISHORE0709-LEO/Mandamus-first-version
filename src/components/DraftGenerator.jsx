@@ -17,6 +17,18 @@ const confidence = [
   { label: 'FACTUAL_CONSISTENCY', value: 92 },
 ];
 
+const DraftProcessingOverlay = () => (
+  <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50, backdropFilter: 'blur(4px)' }}>
+    <div style={{ border: '1px solid var(--primary-red)', background: '#0a0a0a', padding: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center', width: '300px', position: 'relative', overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '5px', background: 'var(--primary-red)', opacity: 0.5, animation: 'scan 2s linear infinite' }} />
+      <style>{`@keyframes scan { 0% { top: 0; } 100% { top: 100%; } }`}</style>
+      <Loader2 size={40} className="dg-spin" style={{ color: 'var(--primary-red)', marginBottom: '20px' }} />
+      <h2 style={{ color: 'var(--text-white)', fontSize: '1rem', letterSpacing: '0.1em', margin: 0, fontFamily: 'var(--font-mono)' }}>GENERATING DRAFT</h2>
+      <p style={{ color: 'var(--text-grey)', fontSize: '0.65rem', marginTop: '10px', textAlign: 'center', fontFamily: 'var(--font-mono)' }}>Synthesizing facts, legal framework, and precedents into formal structure...</p>
+    </div>
+  </div>
+);
+
 export default function DraftGenerator() {
   const [checked, setChecked] = useState(new Set());
   const [docSections, setDocSections] = useState([]);
@@ -26,6 +38,10 @@ export default function DraftGenerator() {
   
   const [selectedCases, setSelectedCases] = useState([]);
   const [query, setQuery] = useState('');
+  const [fullSummary, setFullSummary] = useState({});
+  const [draftType, setDraftType] = useState('Petition');
+  const [validation, setValidation] = useState(null);
+  const [isValidating, setIsValidating] = useState(false);
 
   useEffect(() => {
     const storedCases = JSON.parse(localStorage.getItem('mandamus_precedents') || '[]');
@@ -34,14 +50,36 @@ export default function DraftGenerator() {
     
     setSelectedCases(storedCases);
     setQuery(storedQuery);
+    setFullSummary(summaryObj);
     
     if (storedCases.length > 0 || storedQuery) {
-      handleGenerateDraft(storedQuery, storedCases, summaryObj.caseName || "Indian Legal Context");
+      handleGenerateDraft(storedQuery, storedCases, summaryObj, 'Petition');
     }
   }, []);
 
-  const handleGenerateDraft = async (q = query, cases = selectedCases, summary = "Indian Legal Context") => {
+  const handleValidateDraft = async (sections, summary, cases) => {
+    setIsValidating(true);
+    try {
+      const res = await fetch('http://localhost:8000/draft/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          draft_sections: sections,
+          summary: summary,
+          selected_cases: cases
+        })
+      });
+      const data = await res.json();
+      setValidation(data);
+    } catch (err) {
+      console.error("Validation error:", err);
+    }
+    setIsValidating(false);
+  };
+
+  const handleGenerateDraft = async (q = query, cases = selectedCases, summary = fullSummary, dType = draftType) => {
     setLoading(true);
+    setValidation(null);
     try {
       const res = await fetch('http://localhost:8000/draft/generate', {
         method: 'POST',
@@ -49,11 +87,16 @@ export default function DraftGenerator() {
         body: JSON.stringify({
           query: q,
           selected_cases: cases,
-          summary: summary
+          summary: summary,
+          draft_type: dType
         })
       });
       const data = await res.json();
       setDocSections(data.sections || []);
+      
+      if (data.sections && data.sections.length > 0) {
+        handleValidateDraft(data.sections, summary, cases);
+      }
     } catch (err) {
       console.error("Drafting error:", err);
     }
@@ -95,6 +138,31 @@ export default function DraftGenerator() {
         {/* ── LEFT ── */}
         <div className="dg-left">
           <div className="dg-panel-label">CONTEXT_PARAMS <SlidersHorizontal size={11} className="dg-icon-sm" /></div>
+
+          <div className="dg-left-section">
+            <div className="dg-sec-label">DRAFT_TYPE</div>
+            <select 
+              className="dg-draft-type-select" 
+              value={draftType} 
+              onChange={(e) => setDraftType(e.target.value)}
+              style={{
+                width: '100%',
+                background: 'var(--bg-black)',
+                color: 'var(--text-white)',
+                border: '1px solid var(--border-red)',
+                padding: '6px',
+                fontSize: '0.75rem',
+                marginTop: '4px',
+                outline: 'none',
+                fontFamily: 'var(--font-mono)'
+              }}
+            >
+              <option value="Petition">Petition</option>
+              <option value="Written Argument">Written Argument</option>
+              <option value="Judgment">Judgment</option>
+              <option value="Counter Affidavit">Counter Affidavit</option>
+            </select>
+          </div>
 
           <div className="dg-left-section">
             <div className="dg-sec-label">RESEARCH_QUERY <Edit2 size={10} className="dg-icon-sm" /></div>
@@ -153,14 +221,15 @@ export default function DraftGenerator() {
         </div>
 
         {/* ── CENTER ── */}
-        <div className="dg-center">
+        <div className="dg-center" style={{ position: 'relative' }}>
+          {loading && <DraftProcessingOverlay />}
 
           <div className="dg-doc-topbar">
             <div className="dg-doc-title-row">
               <FileText size={13} className="dg-icon-sm" />
               <div>
                 <div style={{ fontSize: '0.52rem', color: '#555', letterSpacing: '0.08em', marginBottom: 2 }}>DRAFT:</div>
-                <div className="dg-doc-name">MOTION_SUMMARY_JUDGMENT.PDF</div>
+                <div className="dg-doc-name">{draftType.toUpperCase()}_{fullSummary?.caseId || 'DRAFT'}.PDF</div>
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -168,13 +237,15 @@ export default function DraftGenerator() {
                 className="dg-export-btn"
                 onClick={() => handleGenerateDraft()}
                 style={{ display: 'flex', alignItems: 'center', gap: '5px' }}
-                disabled={loading}
+                disabled={loading || (!query && selectedCases.length === 0)}
               >
                 {loading ? <Loader2 size={12} className="dg-spin" /> : <RotateCw size={12} />}
                 {loading ? 'GENERATING...' : 'REFRESH_DRAFT'}
               </button>
               <button className="dg-export-btn">JSON_EXPORT</button>
-              <button className={`dg-export-btn ${!isEditingDoc ? 'dg-export-active' : ''}`}>PREVIEW_RENDER</button>
+              <button className={`dg-export-btn ${!isEditingDoc ? 'dg-export-active' : ''}`} onClick={() => setIsEditingDoc(!isEditingDoc)}>
+                {isEditingDoc ? 'PREVIEW_RENDER' : 'EDIT_DRAFT'}
+              </button>
             </div>
           </div>
 
@@ -182,13 +253,20 @@ export default function DraftGenerator() {
             <div className="dg-doc-inner">
 
               <div className="dg-doc-meta">
-                <span>JURISDICTION: ORBITAL-WEST ALPHA</span>
-                <span>TIMESTAMP: 2045-05-12 // 09:12 UTC</span>
+                <span>JURISDICTION: {fullSummary?.jurisdiction?.toUpperCase() || 'NOT SPECIFIED'}</span>
+                <span>TIMESTAMP: {new Date().toISOString().slice(0, 19).replace('T', ' ')} UTC</span>
               </div>
 
-              <div className="dg-doc-court">IN THE SUPREME COURT OF DIGITAL ASSETS</div>
-              <div className="dg-doc-case">Case No. 8821-ALPHA-C</div>
+              <div className="dg-doc-court">IN THE {fullSummary?.jurisdiction?.toUpperCase() || 'COURT'}</div>
+              <div className="dg-doc-case">Case No. {fullSummary?.caseId || 'UNKNOWN'}</div>
               <hr className="dg-doc-rule" />
+
+              {!loading && docSections.length === 0 && (
+                <div style={{ textAlign: 'center', padding: '40px', color: '#555', fontFamily: 'var(--font-mono)' }}>
+                  <p>No document generated yet.</p>
+                  <p style={{ fontSize: '0.8rem', marginTop: '10px' }}>Upload a file in Summarizer or click REFRESH_DRAFT to begin.</p>
+                </div>
+              )}
 
               {docSections.map((s, idx) => (
                 <div className="dg-doc-section" key={s.num}>
@@ -197,9 +275,7 @@ export default function DraftGenerator() {
                     {s.num} {s.title}
                   </div>
                   
-                  {loading ? (
-                    <div className="dg-doc-skeleton" />
-                  ) : isEditingDoc ? (
+                  {isEditingDoc ? (
                     <textarea
                       className="dg-doc-textarea"
                       value={s.body}
@@ -243,38 +319,65 @@ export default function DraftGenerator() {
 
         {/* ── RIGHT ── */}
         <div className="dg-right">
-          <div className="dg-panel-label">SECTION_CONFIDENCE</div>
+          <div className="dg-panel-label">VALIDATION_MATRIX</div>
 
           <div className="dg-right-section">
-            {confidence.map(c => (
-              <div className="dg-conf-item" key={c.label}>
-                <div className="dg-conf-row">
-                  <span className="dg-conf-label">{c.label}</span>
-                  <span className="dg-conf-val">{c.value}%</span>
+            {isValidating ? (
+               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '20px 0', gap: '10px' }}>
+                 <Loader2 size={24} className="dg-spin" style={{ color: 'var(--primary-red)' }} />
+                 <span style={{ fontSize: '0.7rem', color: 'var(--text-grey)', fontFamily: 'var(--font-mono)' }}>EVALUATING DRAFT...</span>
+               </div>
+            ) : validation && validation.scores ? (
+              Object.entries(validation.scores).map(([label, value]) => (
+                <div className="dg-conf-item" key={label}>
+                  <div className="dg-conf-row">
+                    <span className="dg-conf-label">{label}</span>
+                    <span className="dg-conf-val">{value}%</span>
+                  </div>
+                  <div className="dg-conf-track">
+                    <div className="dg-conf-fill" style={{ width: `${value}%`, background: value < 70 ? 'var(--primary-red)' : 'var(--neon-green)' }} />
+                  </div>
                 </div>
-                <div className="dg-conf-track">
-                  <div className="dg-conf-fill" style={{ width: `${c.value}%` }} />
-                </div>
-              </div>
-            ))}
+              ))
+            ) : (
+              <p style={{ fontSize: '0.65rem', color: '#444' }}>Awaiting draft generation to begin validation.</p>
+            )}
           </div>
 
-          <div className="dg-panel-label" style={{ marginTop: 8 }}>MANDATORY_REVIEW</div>
-          <div className="dg-right-section dg-review-section">
-            {reviewItems.map((item, i) => (
-              <div className="dg-review-item" key={i} onClick={() => toggle(i)}>
-                <div className={`dg-review-box ${checked.has(i) ? 'dg-review-checked' : ''}`}>
-                  {checked.has(i) && <span className="dg-check">✓</span>}
-                </div>
-                <span className="dg-review-text">{item}</span>
+          {validation && !isValidating && (
+            <>
+              <div className="dg-panel-label" style={{ marginTop: 8 }}>INCONSISTENCIES</div>
+              <div className="dg-right-section" style={{ borderLeft: '2px solid var(--primary-red)', paddingLeft: '8px' }}>
+                {validation.inconsistencies?.length > 0 ? (
+                  validation.inconsistencies.map((inc, i) => (
+                    <div key={i} style={{ fontSize: '0.65rem', color: 'var(--text-grey)', marginBottom: '8px', display: 'flex', gap: '6px' }}>
+                       <span style={{ color: 'var(--primary-red)' }}>⚠</span> {inc}
+                    </div>
+                  ))
+                ) : (
+                  <p style={{ fontSize: '0.65rem', color: 'var(--neon-green)' }}>No inconsistencies detected.</p>
+                )}
               </div>
-            ))}
-          </div>
 
-          <button className={`dg-approve-btn ${allChecked ? 'dg-approve-active' : ''}`} disabled={!allChecked}>
+              <div className="dg-panel-label" style={{ marginTop: 8 }}>SUGGESTIONS</div>
+              <div className="dg-right-section" style={{ borderLeft: '2px solid var(--neon-green)', paddingLeft: '8px' }}>
+                {validation.suggestions?.length > 0 ? (
+                  validation.suggestions.map((sug, i) => (
+                    <div key={i} style={{ fontSize: '0.65rem', color: 'var(--text-grey)', marginBottom: '8px', display: 'flex', gap: '6px' }}>
+                       <span style={{ color: 'var(--neon-green)' }}>★</span> {sug}
+                    </div>
+                  ))
+                ) : (
+                  <p style={{ fontSize: '0.65rem', color: '#555' }}>No further suggestions.</p>
+                )}
+              </div>
+            </>
+          )}
+
+          <button className={`dg-approve-btn ${validation && !isValidating ? 'dg-approve-active' : ''}`} disabled={!validation || isValidating}>
             APPROVE_DRAFT
           </button>
-          {!allChecked && <p className="dg-approve-note">Complete mandatory review to unlock filing.</p>}
+          {(!validation || isValidating) && <p className="dg-approve-note">Validation required to unlock filing.</p>}
         </div>
 
       </div>
