@@ -4,8 +4,8 @@
   background: #000;
   color: #fff;
   font-family: 'Inter', sans-serif;
-  padding: 36px 32px 60px;
-  max-width: 1380px;
+  padding: 36px 40px 60px;
+  max-width: 1180px;
   margin: 0 auto;
   min-height: 100vh;
   zoom: 1.2;
@@ -197,6 +197,90 @@
   line-height: 1.6;
   margin: 0 0 20px 0;
 }
+
+/* ── CONFLICT ALERT ── */
+.sc-conflict-box {
+  background: rgba(224, 32, 32, 0.05);
+  border: 1px solid #e02020;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+.sc-conflict-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.sc-conflict-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sc-conflict-icon { color: #e02020; }
+.sc-conflict-title {
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: #e02020;
+  letter-spacing: 0.08em;
+}
+.sc-conflict-dismiss {
+  background: transparent;
+  border: none;
+  color: #888;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.2s;
+  display: flex;
+  align-items: center;
+}
+.sc-conflict-dismiss:hover { color: #ccc; }
+
+.sc-conflict-body { display: flex; flex-direction: column; gap: 8px; }
+.sc-conflict-row { display: flex; gap: 10px; align-items: baseline; }
+.sc-conflict-label {
+  font-size: 0.55rem;
+  font-weight: 700;
+  color: #888;
+  letter-spacing: 0.1em;
+  width: 100px;
+  flex-shrink: 0;
+}
+.sc-conflict-val { font-size: 0.75rem; color: #fff; font-weight: 600; }
+.sc-conflict-reason-text { color: #ccc; font-weight: 400; font-style: italic; }
+
+.sc-conflict-alts-label {
+  font-size: 0.55rem;
+  font-weight: 700;
+  color: #888;
+  letter-spacing: 0.1em;
+  margin-top: 10px;
+  margin-bottom: 6px;
+}
+.sc-conflict-alts {
+  display: flex;
+  gap: 10px;
+}
+.sc-alt-btn {
+  background: transparent;
+  border: 1px solid rgba(224, 32, 32, 0.4);
+  color: #ccc;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.sc-alt-btn:hover {
+  background: rgba(224, 32, 32, 0.1);
+  border-color: #e02020;
+  color: #fff;
+}
+
 .sc-slots { display: flex; flex-direction: column; gap: 14px; }
 
 .sc-slot {
@@ -224,8 +308,29 @@
   font-size: 0.72rem;
   color: #888;
   letter-spacing: 0.04em;
+  margin-bottom: 12px;
+}
+
+.sc-slot-reason {
+  font-size: 0.65rem;
+  color: #888;
+  line-height: 1.5;
+  background: #111;
+  border-left: 2px solid #555;
+  padding: 8px 10px;
   margin-bottom: 16px;
 }
+.sc-reason-label {
+  font-size: 0.55rem;
+  font-weight: 700;
+  color: #e02020;
+  letter-spacing: 0.08em;
+  margin-right: 4px;
+}
+.sc-slot-primary .sc-slot-reason {
+  border-left-color: #e02020;
+}
+
 .sc-slot-actions { display: flex; gap: 10px; }
 .sc-confirm-btn {
   flex: 1;

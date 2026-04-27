@@ -4,8 +4,8 @@
   background: #000;
   color: #fff;
   font-family: 'Inter', sans-serif;
-  padding: 36px 32px 60px;
-  max-width: 1380px;
+  padding: 36px 40px 60px;
+  max-width: 1180px;
   margin: 0 auto;
   min-height: 100vh;
   zoom: 1.2;
@@ -282,36 +282,106 @@
   line-height: 1.85;
   margin: 0 0 14px 0;
 }
+
+/* Editable Textarea */
+.dg-doc-textarea {
+  width: 100%;
+  min-height: 120px;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px dashed #444;
+  color: #ddd;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.88rem;
+  line-height: 1.85;
+  padding: 14px;
+  resize: vertical;
+  margin-bottom: 14px;
+  transition: border-color 0.2s, background 0.2s;
+}
+.dg-doc-textarea:focus {
+  outline: none;
+  border-color: #e02020;
+  background: rgba(224, 32, 32, 0.02);
+}
+
 .dg-refs {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
   margin-top: 12px;
 }
 .dg-ref {
+  position: relative;
   font-size: 0.58rem;
-  color: #444;
+  color: #555;
   font-style: italic;
   letter-spacing: 0.03em;
+  cursor: pointer;
+  border-bottom: 1px dotted #555;
+  transition: color 0.2s;
+}
+.dg-ref:hover {
+  color: #e02020;
+}
+.dg-ref-tooltip {
+  visibility: hidden;
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  margin-bottom: 5px;
+  background: #111;
+  border: 1px solid #e02020;
+  color: #ccc;
+  padding: 6px 10px;
+  font-size: 0.55rem;
+  font-style: normal;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s, visibility 0.2s;
+  z-index: 10;
+}
+.dg-ref:hover .dg-ref-tooltip {
+  visibility: visible;
+  opacity: 1;
 }
 
-.dg-send-btn {
-  width: 100%;
-  background: #e02020;
-  color: #fff;
+.dg-final-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 36px;
+}
+.dg-final-btn {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 16px 20px;
   border: none;
-  padding: 18px 22px;
+  cursor: pointer;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-family: 'Inter', sans-serif;
-  font-size: 0.82rem;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  margin-top: 36px;
-  transition: filter 0.2s;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s;
 }
-.dg-send-btn:hover { filter: brightness(1.1); }
+.dg-final-secondary {
+  flex: 1;
+  background: transparent;
+  border: 1px solid #333;
+  color: #888;
+}
+.dg-final-secondary:hover {
+  border-color: #666;
+  color: #ccc;
+}
+.dg-final-primary {
+  flex: 2;
+  background: #e02020;
+  color: #fff;
+}
+.dg-final-primary:hover {
+  filter: brightness(1.1);
+}
 
 /* ── RIGHT ── */
 .dg-right {

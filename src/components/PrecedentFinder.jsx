@@ -6,7 +6,7 @@ import {
 } from 'recharts';
 import './PrecedentFinder.css';
 
-const cases = [
+const initialCases = [
   {
     id: 1,
     court: 'SUPREME_COURT',
@@ -16,7 +16,8 @@ const cases = [
     excerpt: '"Held that the director\'s actions in authorizing unsecured loans to shell companies constituted a clear breach of fiduciary duty despite claims of commercial justification."',
     tags: ['ASSET_DIVERSION', 'FALSIFIED_LEDGERS', 'SHADOW_DIRECTOR', '+4_MATCHES'],
     score: 98.2,
-    selected: true,
+    reason: 'Matched key factual pattern: unauthorized data/asset egress. Shared concepts: Fiduciary Breach, Section 403 (Dishonest Misappropriation).',
+    fullSummary: 'The Supreme Court analyzed the boundaries of fiduciary duty under corporate law, determining that deliberate concealment of unauthorized transfers to Special Purpose Vehicles (SPVs) not only breached contractual trust but established fraudulent intent. This precedent directly supports arguments against defendants who claim routine commercial practice as a defense for obscured transactions.',
   },
   {
     id: 2,
@@ -27,7 +28,8 @@ const cases = [
     excerpt: '"Determined that consistent patterns of asset stripping through complex SPV structures established fraudulent intent under common law principles."',
     tags: ['SPV_STRUCTURES', 'FRAUDULENT_INTENT', '+2_MATCHES'],
     score: 94.7,
-    selected: false,
+    reason: 'Correlates with third-party financier involvement and systemic misdirection of funds/data across multiple jurisdictions.',
+    fullSummary: 'The District Court established that repeated use of shell entities to transfer assets away from the primary operational pool constitutes bad faith. This case provides a foundational argument for piercing the corporate veil when dealing with deliberate obfuscation of financial or digital assets.',
   },
   {
     id: 3,
@@ -38,7 +40,8 @@ const cases = [
     excerpt: '"Court granted injunctive relief where evidence showed a systematic pattern of diverting corporate opportunities to competitors."',
     tags: ['INJUNCTIVE_RELIEF', 'COMPETITOR_DIVERT', '+1_MATCH'],
     score: 89.1,
-    selected: true,
+    reason: 'Direct match for requested remedy: digital warrants and immediate injunctive relief under IP and IT Act equivalents.',
+    fullSummary: 'In granting an immediate injunction, the High Court emphasized the perishable nature of digital evidence. The court validated warrantless, urgent digital freezes when the intent to transmit proprietary data to unauthorized third parties was demonstrably imminent. Highly relevant to CrPC 165 arguments.',
   },
 ];
 
@@ -94,6 +97,7 @@ export default function PrecedentFinder() {
   const [activeLevel, setActiveLevel] = useState('SUPREME');
   const [activeTime, setActiveTime] = useState('HISTORICAL');
   const [selected, setSelected] = useState(new Set([1, 3]));
+  const [expandedCard, setExpandedCard] = useState(null);
 
   const toggle = (id) => {
     setSelected(prev => {
@@ -185,7 +189,7 @@ export default function PrecedentFinder() {
 
       {/* CASE CARDS */}
       <div className="pf-cases">
-        {cases.map(c => (
+        {initialCases.map(c => (
           <div key={c.id} className={`pf-card ${selected.has(c.id) ? 'pf-card-selected' : ''}`}>
             <div className="pf-card-main">
 
@@ -196,6 +200,7 @@ export default function PrecedentFinder() {
                 >
                   {selected.has(c.id) && <span className="pf-check">✓</span>}
                 </button>
+                {selected.has(c.id) && <span className="pf-selected-tag">SELECTED</span>}
                 <span className="pf-court-tag">{c.court}</span>
                 <span className="pf-citation">{c.citation} · JURISDICTION: {c.jurisdiction}</span>
               </div>
@@ -203,10 +208,28 @@ export default function PrecedentFinder() {
               <h3 className="pf-case-title">{c.title}</h3>
               <p className="pf-excerpt">{c.excerpt}</p>
 
+              <div className="pf-reason">
+                <span className="pf-reason-label">REASON_FOR_MATCH:</span> {c.reason}
+              </div>
+
               <div className="pf-tags">
                 {c.tags.map(t => (
                   <span key={t} className={`pf-tag ${t.startsWith('+') ? 'pf-tag-match' : ''}`}>{t}</span>
                 ))}
+              </div>
+
+              <div className="pf-expand-section">
+                <button 
+                  className="pf-expand-toggle" 
+                  onClick={() => setExpandedCard(expandedCard === c.id ? null : c.id)}
+                >
+                  {expandedCard === c.id ? 'COLLAPSE SUMMARY' : 'VIEW FULL SUMMARY'}
+                </button>
+                {expandedCard === c.id && (
+                  <div className="pf-full-summary">
+                    {c.fullSummary}
+                  </div>
+                )}
               </div>
             </div>
 

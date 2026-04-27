@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FileText, Printer, Share2, Plus, Edit2, SlidersHorizontal, ChevronRight } from 'lucide-react';
+import { FileText, Printer, Share2, Plus, Edit2, SlidersHorizontal, ChevronRight, Save } from 'lucide-react';
 import './DraftGenerator.css';
 
 const reviewItems = [
@@ -19,14 +19,56 @@ const confidence = [
   { label: 'FACTUAL_CONSISTENCY', value: 94 },
 ];
 
+const initialSections = [
+  {
+    num: 'I.',
+    title: 'STATEMENT OF FACTS',
+    body: 'Between the dates of March 14 and April 3, the Plaintiff observed a complete cessation of API throughput from the Defendant\'s primary server arrays. Despite receiving three separate automated alerts (Exhibits A–C), the Defendant failed to initiate failover protocols required under the "High-Availability" clause.',
+    refs: ['Service_Logs_44.xml', 'Standard Chartered v. Noble', 'SLA_Section_4.2'],
+  },
+  {
+    num: 'II.',
+    title: 'ARGUMENTS & ANALYSIS',
+    body: 'The Defendant\'s primary defense—that a magnetic solar event constituted an act of God—fails under the precedent established in Nexus v. DataCorp. The court therein held that Tier-5 providers are strictly liable for shielding failures unless the event exceeds 8.0 on the Helios Scale. Current atmospheric telemetry confirms the event peaked at only 5.2.',
+    refs: [],
+  },
+  {
+    num: 'III.',
+    title: 'LEGAL FRAMEWORK',
+    body: 'Under CODE_771.A and the Digital Liability Act, the Defendant\'s obligations are non-waivable in cases of documented service degradation exceeding 4 hours. The contractual modification under CONTRACT_MOD_V3 does not supersede statutory obligations.',
+    refs: [],
+  },
+  {
+    num: 'IV.',
+    title: 'PRECEDENTS APPLIED',
+    body: 'Nexus v. DataCorp (2042) — AIR 2042 SC 1104 — Establishes strict liability for Tier-5 cloud providers where shielding failures occur below the 8.0 Helios Scale threshold, directly applicable to the Defendant\'s failure to activate failover protocols during the 5.2-rated solar event.\n\nSol-7 Systems v. Orbital Ventures (2039) — AIR 2039 SC 887 — Held that force majeure clauses in LLM service agreements are void where the provider had prior telemetric warning of the triggering event, mirroring the three automated alerts (Exhibits A–C) received and ignored by the Defendant herein.',
+    refs: ['AIR 2042 SC 1104', 'AIR 2039 SC 887', 'Exhibit_A-C_Alerts.xml'],
+  },
+  {
+    num: 'V.',
+    title: 'PROPOSED ORDER',
+    body: 'IT IS HEREBY ORDERED that the Defendant, NeuralNet Infrastructure Pvt. Ltd., shall forthwith restore full API throughput to the Plaintiff\'s designated endpoints at or above the service levels stipulated under SLA Section 4.2 of Agreement ID: 404-X. Full restoration must be completed within fourteen (14) calendar days of this Order. In the event of non-compliance, the Defendant shall be liable to pay liquidated damages of ₹50,00,000 per day of continued default, and this Court shall issue a writ of attachment against the Defendant\'s primary server assets without further notice.',
+    refs: ['SLA_Section_4.2', 'CODE_771.A §12(b)', 'DIGI_LIAB_ACT §9'],
+  },
+];
+
 export default function DraftGenerator() {
   const [checked, setChecked] = useState(new Set());
+  const [docSections, setDocSections] = useState(initialSections);
+  const [isEditingDoc, setIsEditingDoc] = useState(false);
+  const [hoveredRef, setHoveredRef] = useState(null);
 
   const toggle = (i) => setChecked(prev => {
     const n = new Set(prev);
     n.has(i) ? n.delete(i) : n.add(i);
     return n;
   });
+
+  const handleSectionChange = (index, value) => {
+    const newSections = [...docSections];
+    newSections[index].body = value;
+    setDocSections(newSections);
+  };
 
   const allChecked = checked.size === reviewItems.length;
 
@@ -122,8 +164,16 @@ export default function DraftGenerator() {
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
+              <button 
+                className={`dg-export-btn ${isEditingDoc ? 'dg-export-active' : ''}`}
+                onClick={() => setIsEditingDoc(!isEditingDoc)}
+                style={{ display: 'flex', alignItems: 'center', gap: '5px' }}
+              >
+                {isEditingDoc ? <Save size={12} /> : <Edit2 size={12} />}
+                {isEditingDoc ? 'SAVE_DRAFT' : 'EDIT_DRAFT'}
+              </button>
               <button className="dg-export-btn">JSON_EXPORT</button>
-              <button className="dg-export-btn dg-export-active">PREVIEW_RENDER</button>
+              <button className={`dg-export-btn ${!isEditingDoc ? 'dg-export-active' : ''}`}>PREVIEW_RENDER</button>
             </div>
           </div>
 
@@ -139,58 +189,50 @@ export default function DraftGenerator() {
               <div className="dg-doc-case">Case No. 8821-ALPHA-C</div>
               <hr className="dg-doc-rule" />
 
-              {[
-                {
-                  num: 'I.',
-                  title: 'STATEMENT OF FACTS',
-                  body: 'Between the dates of March 14 and April 3, the Plaintiff observed a complete cessation of API throughput from the Defendant\'s primary server arrays. Despite receiving three separate automated alerts (Exhibits A–C), the Defendant failed to initiate failover protocols required under the "High-Availability" clause.',
-                  refs: ['Service_Logs_44.xml', 'Standard Chartered v. Noble', 'SLA_Section_4.2'],
-                },
-                {
-                  num: 'II.',
-                  title: 'ARGUMENTS & ANALYSIS',
-                  body: 'The Defendant\'s primary defense—that a magnetic solar event constituted an act of God—fails under the precedent established in Nexus v. DataCorp. The court therein held that Tier-5 providers are strictly liable for shielding failures unless the event exceeds 8.0 on the Helios Scale. Current atmospheric telemetry confirms the event peaked at only 5.2.',
-                  refs: [],
-                },
-                {
-                  num: 'III.',
-                  title: 'LEGAL FRAMEWORK',
-                  body: 'Under CODE_771.A and the Digital Liability Act, the Defendant\'s obligations are non-waivable in cases of documented service degradation exceeding 4 hours. The contractual modification under CONTRACT_MOD_V3 does not supersede statutory obligations.',
-                  refs: [],
-                },
-                {
-                  num: 'IV.',
-                  title: 'PRECEDENTS APPLIED',
-                  body: 'Nexus v. DataCorp (2042) — AIR 2042 SC 1104 — Establishes strict liability for Tier-5 cloud providers where shielding failures occur below the 8.0 Helios Scale threshold, directly applicable to the Defendant\'s failure to activate failover protocols during the 5.2-rated solar event.\n\nSol-7 Systems v. Orbital Ventures (2039) — AIR 2039 SC 887 — Held that force majeure clauses in LLM service agreements are void where the provider had prior telemetric warning of the triggering event, mirroring the three automated alerts (Exhibits A–C) received and ignored by the Defendant herein.',
-                  refs: ['AIR 2042 SC 1104', 'AIR 2039 SC 887', 'Exhibit_A-C_Alerts.xml'],
-                },
-                {
-                  num: 'V.',
-                  title: 'PROPOSED ORDER',
-                  body: 'IT IS HEREBY ORDERED that the Defendant, NeuralNet Infrastructure Pvt. Ltd., shall forthwith restore full API throughput to the Plaintiff\'s designated endpoints at or above the service levels stipulated under SLA Section 4.2 of Agreement ID: 404-X. Full restoration must be completed within fourteen (14) calendar days of this Order. In the event of non-compliance, the Defendant shall be liable to pay liquidated damages of ₹50,00,000 per day of continued default, and this Court shall issue a writ of attachment against the Defendant\'s primary server assets without further notice.',
-                  refs: ['SLA_Section_4.2', 'CODE_771.A §12(b)', 'DIGI_LIAB_ACT §9'],
-                },
-              ].map(s => (
+              {docSections.map((s, idx) => (
                 <div className="dg-doc-section" key={s.num}>
                   <div className="dg-section-heading">
                     <span className="dg-dot" />
                     {s.num} {s.title}
                   </div>
-                  {s.body.split('\n\n').map((para, i) => (
-                    <p className="dg-doc-para" key={i}>{para}</p>
-                  ))}
+                  
+                  {isEditingDoc ? (
+                    <textarea
+                      className="dg-doc-textarea"
+                      value={s.body}
+                      onChange={(e) => handleSectionChange(idx, e.target.value)}
+                    />
+                  ) : (
+                    s.body.split('\n\n').map((para, i) => (
+                      <p className="dg-doc-para" key={i}>{para}</p>
+                    ))
+                  )}
+
                   {s.refs.length > 0 && (
                     <div className="dg-refs">
-                      <span className="dg-ref">[REF: {s.refs.join('; ')}]</span>
+                      {s.refs.map(ref => (
+                        <span 
+                          key={ref} 
+                          className="dg-ref"
+                          onMouseEnter={() => setHoveredRef(ref)}
+                          onMouseLeave={() => setHoveredRef(null)}
+                        >
+                          [{ref}]
+                          <span className="dg-ref-tooltip">Source document verified: {ref}</span>
+                        </span>
+                      ))}
                     </div>
                   )}
                 </div>
               ))}
 
-              <button className="dg-send-btn">
-                SEND TO PRECEDENT FINDER
-                <ChevronRight size={16} />
-              </button>
+              <div className="dg-final-actions">
+                <button className="dg-final-btn dg-final-secondary">EXPORT AS PDF</button>
+                <button className="dg-final-btn dg-final-secondary">SAVE DRAFT</button>
+                <button className="dg-final-btn dg-final-primary">
+                  SUBMIT FOR REVIEW <ChevronRight size={16} />
+                </button>
+              </div>
 
             </div>
           </div>
