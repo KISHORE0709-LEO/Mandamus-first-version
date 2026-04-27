@@ -98,58 +98,188 @@ const ProcessingOverlay = ({ currentStage, onComplete }) => {
 };
 
 /* ─── MAIN SUMMARIZER ─── */
-export default function Summarizer() {
+export default function Summarizer({ onTabChange }) {
   const [phase, setPhase] = useState('idle'); // idle | processing | results
   const [currentStage, setCurrentStage] = useState('upload');
   const [editMode, setEditMode] = useState(false);
   const [approved, setApproved] = useState(false);
-  const timerRef = useRef(null);
+  const [errorMsg, setErrorMsg] = useState(null);
+  
+  const fileInputRef = useRef(null);
+  const [selectedFile, setSelectedFile] = useState(null);
 
   /* Editable summary data */
   const [summaryData, setSummaryData] = useState({
-    caseName: 'STATE VS. MALHOTRA',
-    caseId: 'ND-2024-991A',
-    jurisdiction: 'DELHI HIGH COURT',
-    filing: '12-OCT-2021',
-    pendingDuration: '3 YEARS',
-    facts: [
-      'Incident occurred on 14th August at 23:45 IST. Primary allegation involves unauthorized data egress from a restricted judicial server node.',
-      'Defendant was apprehended at Terminal 3 (IGI) with two hardware tokens matching the decryption signature of the State Archives.',
-      'Interrogation reports suggest a third-party financier, currently tagged as "UNIDENTIFIED_ENTITY_B".',
-    ],
-    legalQuestions: [
-      'Does the possession of encrypted hardware constitute \'Theft\' under IPC Section 378?',
-      'Applicability of Section 66 of IT Act in cases of \'Intent to Disclose\' without actual data transmission.',
-      'Validity of digital warrants issued post-apprehension under CrPC 165.',
-    ],
+    caseName: '',
+    caseId: '',
+    jurisdiction: '',
+    filing: '',
+    pendingDuration: '',
+    petitioner: '',
+    petitionerCounsel: '',
+    respondent: '',
+    respondentCounsel: '',
+    facts: [],
+    legalQuestions: [],
+    ipcSections: [],
+    evidence: [],
+    caseType: '',
+    isUndertrial: false,
+    confidenceScore: 0,
+    processingTime: 0,
+    extractionMethod: ''
   });
 
-  /* Processing simulation */
-  const startProcessing = () => {
+  const handleFileSelect = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      setErrorMsg("Please upload a PDF file.");
+      return;
+    }
+    setErrorMsg(null);
+    setSelectedFile(file);
+  };
+
+  const startProcessing = async () => {
+    if (!selectedFile) {
+      setErrorMsg("Please select a file first.");
+      return;
+    }
+    
     setPhase('processing');
     setCurrentStage('upload');
     setApproved(false);
     setEditMode(false);
-    const stages = ['upload', 'ocr', 'nlp', 'structure', 'done'];
-    let idx = 0;
-    timerRef.current = setInterval(() => {
-      idx++;
-      if (idx < stages.length) {
-        setCurrentStage(stages[idx]);
-      } else {
-        clearInterval(timerRef.current);
+    setErrorMsg(null);
+    
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+
+    try {
+      const response = await fetch('http://localhost:8000/summarise', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP Error: ${response.status}`);
       }
-    }, 2000);
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      
+      let done = false;
+      let buffer = "";
+
+      while (!done) {
+        const { value, done: readerDone } = await reader.read();
+        done = readerDone;
+        if (value) {
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop(); // keep incomplete part
+          
+          for (const line of lines) {
+            if (line.trim()) {
+              try {
+                const data = JSON.parse(line);
+                if (data.processing_status === 'failed') {
+                   throw new Error(data.error);
+                } else if (data.processing_status === 'complete') {
+                   setSummaryData({
+                     caseName: data.case_id || 'UNKNOWN CASE',
+                     caseId: data.case_id || 'UNKNOWN ID',
+                     jurisdiction: data.court_name || 'UNKNOWN JURISDICTION',
+                     filing: data.filing_date || 'N/A',
+                     pendingDuration: data.pending_duration || 'N/A',
+                     petitioner: data.petitioner || 'UNKNOWN',
+                     petitionerCounsel: data.petitioner_counsel || 'UNKNOWN',
+                     respondent: data.respondent || 'UNKNOWN',
+                     respondentCounsel: data.respondent_counsel || 'UNKNOWN',
+                     facts: data.key_facts || [],
+                     legalQuestions: data.core_legal_questions || [],
+                     ipcSections: data.ipc_sections || [],
+                     evidence: data.evidence || [],
+                     caseType: data.case_type || 'UNKNOWN',
+                     isUndertrial: data.is_undertrial || false,
+                     confidenceScore: data.confidence_score || 0,
+                     processingTime: data.processing_time || 0,
+                     extractionMethod: data.extraction_method || ''
+                   });
+                   setCurrentStage('done');
+                   setTimeout(() => setPhase('results'), 1500);
+                } else {
+                   const stageMap = {
+                     uploading: 'upload',
+                     extracting: 'ocr',
+                     summarising: 'nlp',
+                     structuring: 'structure'
+                   };
+                   if (stageMap[data.processing_status]) {
+                     setCurrentStage(stageMap[data.processing_status]);
+                   }
+                }
+              } catch (err) {
+                 if (err.message && !err.message.includes("JSON")) {
+                   throw err;
+                 }
+              }
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      setErrorMsg(err.message || "An error occurred during processing.");
+      setPhase('idle');
+    }
   };
 
   useEffect(() => {
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+    // cleanup not needed for fetch stream directly since it auto-cancels when unmounted, 
+    // but preserving hook structure
   }, []);
 
   const handleRegenerate = () => {
     setApproved(false);
     setEditMode(false);
     startProcessing();
+  };
+
+  const handleDownload = () => {
+    const textContent = `CASE ABSTRACT: ${summaryData.caseName}
+ID: ${summaryData.caseId} | JURISDICTION: ${summaryData.jurisdiction}
+--------------------------------------------------
+PETITIONER: ${summaryData.petitioner} (Counsel: ${summaryData.petitionerCounsel})
+RESPONDENT: ${summaryData.respondent} (Counsel: ${summaryData.respondentCounsel})
+--------------------------------------------------
+FACTS:
+${summaryData.facts.map((f, i) => `${i + 1}. ${f}`).join('\n')}
+--------------------------------------------------
+LEGAL QUESTIONS:
+${summaryData.legalQuestions.map((q, i) => `- ${q}`).join('\n')}
+--------------------------------------------------
+STATUTES:
+${(summaryData.ipcSections || []).map(s => `${s.section}: ${s.description}`).join('\n')}
+--------------------------------------------------
+CONFIDENCE: ${summaryData.confidenceScore}%`;
+    const blob = new Blob([textContent], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${summaryData.caseId || 'case'}_Abstract.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleFeatureNotReady = (feature) => {
+    alert(`[SYSTEM_NOTICE]: The ${feature} module is currently offline or requires further integration.`);
+  };
+
+  const handleSendToPrecedent = () => {
+    localStorage.setItem('mandamus_summary', JSON.stringify(summaryData));
+    if (onTabChange) onTabChange('precedent');
   };
 
   /* ─── IDLE STATE ─── */
@@ -172,18 +302,26 @@ export default function Summarizer() {
         </div>
 
         <div className="sr-ingest">
-          <div className="sr-drop" onClick={() => {}}>
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            onChange={handleFileSelect} 
+            accept="application/pdf" 
+            style={{ display: 'none' }} 
+          />
+          <div className="sr-drop" onClick={() => fileInputRef.current?.click()}>
             <FileUp size={38} className="sr-drop-icon" />
-            <span>DROP PDF OR TEXT STREAM</span>
+            <span>{selectedFile ? selectedFile.name : 'CLICK OR DROP PDF TO UPLOAD'}</span>
           </div>
           <div className="sr-ingest-col">
             <div className="sr-metric">
               <span className="sr-metric-lbl">CURRENT_BATCH_SIZE</span>
-              <span className="sr-metric-val">0.00 KB</span>
+              <span className="sr-metric-val">{selectedFile ? (selectedFile.size / 1024).toFixed(2) + ' KB' : '0.00 KB'}</span>
             </div>
             <button className="sr-scan-btn" onClick={startProcessing}>INITIALIZE SCAN</button>
           </div>
         </div>
+        {errorMsg && <div style={{ color: '#ff2a2a', marginTop: '10px', textAlign: 'center', fontFamily: 'monospace' }}>[ERROR] {errorMsg}</div>}
       </div>
     );
   }
@@ -268,8 +406,11 @@ export default function Summarizer() {
 
           <div className="sr-case-top">
             <div className="sr-tags">
-              <span className="sr-tag sr-tag-solid">CRIMINAL_PETITION</span>
-              <span className="sr-tag sr-tag-outline">! UNDERTRIAL_PRIORITY</span>
+              {summaryData.caseType && <span className="sr-tag sr-tag-solid">{summaryData.caseType}</span>}
+              {summaryData.isUndertrial && <span className="sr-tag sr-tag-outline">! UNDERTRIAL_PRIORITY</span>}
+              <span className="sr-tag sr-tag-outline" style={{ borderStyle: 'dashed' }}>
+                {summaryData.extractionMethod.toUpperCase()} | {summaryData.processingTime}s
+              </span>
             </div>
 
             {editMode ? (
@@ -305,14 +446,32 @@ export default function Summarizer() {
 
           <div className="sr-parties">
             <div className="sr-party">
-              <span className="sr-party-role">PETITIONER (THE STATE)</span>
-              <div className="sr-party-name">Adv. General Rajesh Shirodkar</div>
-              <div className="sr-party-dept">DEPT OF HOME AFFAIRS</div>
+              <span className="sr-party-role">PETITIONER</span>
+              {editMode ? (
+                <>
+                  <input className="sr-edit-input" value={summaryData.petitioner || ''} onChange={e => setSummaryData({...summaryData, petitioner: e.target.value})} placeholder="Name" style={{marginBottom: '5px'}} />
+                  <input className="sr-edit-input" value={summaryData.petitionerCounsel || ''} onChange={e => setSummaryData({...summaryData, petitionerCounsel: e.target.value})} placeholder="Counsel" />
+                </>
+              ) : (
+                <>
+                  <div className="sr-party-name">{summaryData.petitioner || 'Unknown'}</div>
+                  <div className="sr-party-dept">COUNSEL: {summaryData.petitionerCounsel || 'Unknown'}</div>
+                </>
+              )}
             </div>
             <div className="sr-party">
-              <span className="sr-party-role">RESPONDENT (ACCUSED)</span>
-              <div className="sr-party-name">Anish Malhotra s/o V.K. Malhotra</div>
-              <div className="sr-party-dept">COUNSEL: S. CHATTERJEE &amp; ASSOCIATES</div>
+              <span className="sr-party-role">RESPONDENT</span>
+              {editMode ? (
+                <>
+                  <input className="sr-edit-input" value={summaryData.respondent || ''} onChange={e => setSummaryData({...summaryData, respondent: e.target.value})} placeholder="Name" style={{marginBottom: '5px'}} />
+                  <input className="sr-edit-input" value={summaryData.respondentCounsel || ''} onChange={e => setSummaryData({...summaryData, respondentCounsel: e.target.value})} placeholder="Counsel" />
+                </>
+              ) : (
+                <>
+                  <div className="sr-party-name">{summaryData.respondent || 'Unknown'}</div>
+                  <div className="sr-party-dept">COUNSEL: {summaryData.respondentCounsel || 'Unknown'}</div>
+                </>
+              )}
             </div>
           </div>
 
@@ -362,15 +521,19 @@ export default function Summarizer() {
           <div className="sr-section">
             <div className="sr-sec-title">FLAGGED STATUTES (IPC/CRPC)</div>
             <div className="sr-statutes">
-              {[
-                ['IPC SECTION 378', 'Theft - Dishonest intention to take any movable property out of the possession of any person.'],
-                ['IPC SECTION 403', 'Dishonest misappropriation of property - Converting property to own use.'],
-                ['CrPC SECTION 165', 'Search by police officer - Grounds for warrantless searches under urgent necessity.'],
-                ['IT ACT 66E', 'Punishment for violation of privacy - Transmitting or publishing private area images.'],
-              ].map(([code, desc]) => (
-                <div className="sr-statute" key={code}>
-                  <span className="sr-stat-code">{code}</span>
-                  <p>{desc}</p>
+              {(summaryData.ipcSections || []).map((statute, i) => (
+                <div className="sr-statute" key={i}>
+                  {editMode ? (
+                    <>
+                      <input className="sr-edit-input" value={statute.section || ''} onChange={e => { const s = [...summaryData.ipcSections]; s[i].section = e.target.value; setSummaryData({...summaryData, ipcSections: s}) }} style={{width: '100px', marginBottom: '5px'}} />
+                      <textarea className="sr-edit-textarea sr-edit-textarea-sm" value={statute.description || ''} onChange={e => { const s = [...summaryData.ipcSections]; s[i].description = e.target.value; setSummaryData({...summaryData, ipcSections: s}) }} />
+                    </>
+                  ) : (
+                    <>
+                      <span className="sr-stat-code">{statute.section || 'UNKNOWN'}</span>
+                      <p>{statute.description || ''}</p>
+                    </>
+                  )}
                 </div>
               ))}
             </div>
@@ -378,7 +541,7 @@ export default function Summarizer() {
 
           {/* ── STRONG ACTION FLOW (CTAs) ── */}
           <div className="sr-cta-group">
-            <button className="sr-cta sr-cta-primary">
+            <button className="sr-cta sr-cta-primary" onClick={handleSendToPrecedent}>
               <Search size={18} />
               <div className="sr-cta-txt">
                 <span className="sr-cta-main">SEND TO PRECEDENT FINDER</span>
@@ -387,7 +550,7 @@ export default function Summarizer() {
               <ChevronRight size={20} />
             </button>
             <div className="sr-cta-row">
-              <button className="sr-cta sr-cta-secondary">
+              <button className="sr-cta sr-cta-secondary" onClick={() => handleFeatureNotReady('DRAFT_GENERATOR')}>
                 <FileText size={16} />
                 <div className="sr-cta-txt">
                   <span className="sr-cta-main">GENERATE DRAFT</span>
@@ -395,7 +558,7 @@ export default function Summarizer() {
                 </div>
                 <ChevronRight size={18} />
               </button>
-              <button className="sr-cta sr-cta-tertiary">
+              <button className="sr-cta sr-cta-tertiary" onClick={() => handleFeatureNotReady('SAVE_TO_REPOSITORY')}>
                 <Save size={16} />
                 <div className="sr-cta-txt">
                   <span className="sr-cta-main">SAVE CASE</span>
@@ -411,29 +574,28 @@ export default function Summarizer() {
         <div className="sr-right">
           <div className="sr-card sr-card-dashed">
             <span className="sr-card-lbl">CONFIDENCE SCORE</span>
-            <ConfidenceRing percent={92} />
-            <p className="sr-card-desc">NEURAL SUMMARY ACCURACY BASED ON CROSS-REFERENCED PRECEDENT CLUSTERS.</p>
+            <ConfidenceRing percent={summaryData.confidenceScore || 0} />
+            <p className="sr-card-desc">NEURAL SUMMARY ACCURACY BASED ON DEEP PARSING EVALUATION.</p>
           </div>
 
           <div className="sr-card">
             <span className="sr-card-lbl">EVIDENCE METADATA</span>
-            {[
-              ['CCTV_FOOTAGE_T3', '8e33ab0a1d00e7d1dfb4a8'],
-              ['LOG_EXTRACT_S1', 'bb8725af67aab9bcb1a7cf'],
-              ['TOKEN_PHYSICAL_IMG', '93b00641809e70ad5690b3'],
-            ].map(([name, hash]) => (
-              <div className="sr-ev" key={name}>
+            {(summaryData.evidence || []).map((name, idx) => (
+              <div className="sr-ev" key={idx}>
                 <div>
                   <div className="sr-ev-name">{name}</div>
-                  <div className="sr-ev-hash">SHA-256 · {hash}</div>
+                  <div className="sr-ev-hash">EXTRACTED ENTITY</div>
                 </div>
                 <CheckCircle2 size={13} className="sr-ev-icon" />
               </div>
             ))}
+            {(!summaryData.evidence || summaryData.evidence.length === 0) && (
+               <div className="sr-ev-name" style={{opacity: 0.5}}>NO EVIDENCE LOGGED</div>
+            )}
           </div>
 
-          <button className="sr-dl-btn"><Download size={13} /> DOWNLOAD CASE ABSTRACT (PDF)</button>
-          <button className="sr-share-btn">SHARE WITH LEGAL TEAM</button>
+          <button className="sr-dl-btn" onClick={handleDownload}><Download size={13} /> DOWNLOAD CASE ABSTRACT (TXT)</button>
+          <button className="sr-share-btn" onClick={() => handleFeatureNotReady('SHARE_PROTOCOL')}>SHARE WITH LEGAL TEAM</button>
         </div>
       </div>
     </div>

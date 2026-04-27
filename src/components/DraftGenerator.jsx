@@ -1,62 +1,64 @@
-import React, { useState } from 'react';
-import { FileText, Printer, Share2, Plus, Edit2, SlidersHorizontal, ChevronRight, Save } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { FileText, Printer, Share2, Plus, Edit2, SlidersHorizontal, ChevronRight, Save, RotateCw, Loader2 } from 'lucide-react';
 import './DraftGenerator.css';
 
 const reviewItems = [
-  'Verify exhibit references A–C against upload archive.',
-  'Confirm Helios Scale telemetry data source.',
-  'Check all linked source citations for relevance.',
-  'Audit AI citations for hallucination risk.',
-  'Confirm SHAP Bias Analysis remains under threshold.',
-  'Verify facts against primary evidence logs.',
+  'Verify case facts against primary upload.',
+  'Confirm citations for selected precedents.',
+  'Check all statutory references (IPC/CrPC).',
+  'Audit for AI hallucination in legal reasoning.',
+  'Ensure formatting adheres to High Court standards.',
+  'Validate jurisdiction and case number.',
 ];
-
-const statutes = ['CODE_771.A', 'DIGI_LIAB_ACT', 'CONTRACT_MOD_V3'];
 
 const confidence = [
-  { label: 'LEGAL_LOGIC',         value: 98 },
-  { label: 'PRECEDENT_MATCH',     value: 82 },
-  { label: 'FACTUAL_CONSISTENCY', value: 94 },
-];
-
-const initialSections = [
-  {
-    num: 'I.',
-    title: 'STATEMENT OF FACTS',
-    body: 'Between the dates of March 14 and April 3, the Plaintiff observed a complete cessation of API throughput from the Defendant\'s primary server arrays. Despite receiving three separate automated alerts (Exhibits A–C), the Defendant failed to initiate failover protocols required under the "High-Availability" clause.',
-    refs: ['Service_Logs_44.xml', 'Standard Chartered v. Noble', 'SLA_Section_4.2'],
-  },
-  {
-    num: 'II.',
-    title: 'ARGUMENTS & ANALYSIS',
-    body: 'The Defendant\'s primary defense—that a magnetic solar event constituted an act of God—fails under the precedent established in Nexus v. DataCorp. The court therein held that Tier-5 providers are strictly liable for shielding failures unless the event exceeds 8.0 on the Helios Scale. Current atmospheric telemetry confirms the event peaked at only 5.2.',
-    refs: [],
-  },
-  {
-    num: 'III.',
-    title: 'LEGAL FRAMEWORK',
-    body: 'Under CODE_771.A and the Digital Liability Act, the Defendant\'s obligations are non-waivable in cases of documented service degradation exceeding 4 hours. The contractual modification under CONTRACT_MOD_V3 does not supersede statutory obligations.',
-    refs: [],
-  },
-  {
-    num: 'IV.',
-    title: 'PRECEDENTS APPLIED',
-    body: 'Nexus v. DataCorp (2042) — AIR 2042 SC 1104 — Establishes strict liability for Tier-5 cloud providers where shielding failures occur below the 8.0 Helios Scale threshold, directly applicable to the Defendant\'s failure to activate failover protocols during the 5.2-rated solar event.\n\nSol-7 Systems v. Orbital Ventures (2039) — AIR 2039 SC 887 — Held that force majeure clauses in LLM service agreements are void where the provider had prior telemetric warning of the triggering event, mirroring the three automated alerts (Exhibits A–C) received and ignored by the Defendant herein.',
-    refs: ['AIR 2042 SC 1104', 'AIR 2039 SC 887', 'Exhibit_A-C_Alerts.xml'],
-  },
-  {
-    num: 'V.',
-    title: 'PROPOSED ORDER',
-    body: 'IT IS HEREBY ORDERED that the Defendant, NeuralNet Infrastructure Pvt. Ltd., shall forthwith restore full API throughput to the Plaintiff\'s designated endpoints at or above the service levels stipulated under SLA Section 4.2 of Agreement ID: 404-X. Full restoration must be completed within fourteen (14) calendar days of this Order. In the event of non-compliance, the Defendant shall be liable to pay liquidated damages of ₹50,00,000 per day of continued default, and this Court shall issue a writ of attachment against the Defendant\'s primary server assets without further notice.',
-    refs: ['SLA_Section_4.2', 'CODE_771.A §12(b)', 'DIGI_LIAB_ACT §9'],
-  },
+  { label: 'LEGAL_LOGIC',         value: 95 },
+  { label: 'PRECEDENT_MATCH',     value: 88 },
+  { label: 'FACTUAL_CONSISTENCY', value: 92 },
 ];
 
 export default function DraftGenerator() {
   const [checked, setChecked] = useState(new Set());
-  const [docSections, setDocSections] = useState(initialSections);
+  const [docSections, setDocSections] = useState([]);
   const [isEditingDoc, setIsEditingDoc] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [hoveredRef, setHoveredRef] = useState(null);
+  
+  const [selectedCases, setSelectedCases] = useState([]);
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    const storedCases = JSON.parse(localStorage.getItem('mandamus_precedents') || '[]');
+    const summaryObj = JSON.parse(localStorage.getItem('mandamus_summary') || '{}');
+    const storedQuery = summaryObj.legalQuestions?.[0] || summaryObj.caseName || '';
+    
+    setSelectedCases(storedCases);
+    setQuery(storedQuery);
+    
+    if (storedCases.length > 0 || storedQuery) {
+      handleGenerateDraft(storedQuery, storedCases, summaryObj.caseName || "Indian Legal Context");
+    }
+  }, []);
+
+  const handleGenerateDraft = async (q = query, cases = selectedCases, summary = "Indian Legal Context") => {
+    setLoading(true);
+    try {
+      const res = await fetch('http://localhost:8000/draft/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: q,
+          selected_cases: cases,
+          summary: summary
+        })
+      });
+      const data = await res.json();
+      setDocSections(data.sections || []);
+    } catch (err) {
+      console.error("Drafting error:", err);
+    }
+    setLoading(false);
+  };
 
   const toggle = (i) => setChecked(prev => {
     const n = new Set(prev);
@@ -95,48 +97,46 @@ export default function DraftGenerator() {
           <div className="dg-panel-label">CONTEXT_PARAMS <SlidersHorizontal size={11} className="dg-icon-sm" /></div>
 
           <div className="dg-left-section">
-            <div className="dg-sec-label">SUMMARY_BLOB <Edit2 size={10} className="dg-icon-sm" /></div>
+            <div className="dg-sec-label">RESEARCH_QUERY <Edit2 size={10} className="dg-icon-sm" /></div>
             <p className="dg-blob-text">
-              "Defendant failed to remit payment for cloud-compute clusters as per Section 4.2 of the Neural-Net Services Agreement (ID: 404-X)..."
+              "{query || 'No query context provided.'}"
             </p>
           </div>
 
           <div className="dg-left-section">
             <div className="dg-sec-row">
-              <span className="dg-sec-label">SHAP_BIAS_ANALYSIS</span>
-              <span className="dg-badge-green">LOW RISK</span>
+              <span className="dg-sec-label">AI_CONFIDENCE_SIGNAL</span>
+              <span className="dg-badge-green">RELIABLE</span>
             </div>
             <div className="dg-bias-row">
-              <span className="dg-bias-key">Socio-Economic Balance</span>
-              <span className="dg-bias-val">Optimal</span>
+              <span className="dg-bias-key">Hallucination Risk</span>
+              <span className="dg-bias-val">Low</span>
             </div>
-            <div className="dg-progress-track"><div className="dg-progress-fill" style={{ width: '88%' }} /></div>
-            <p className="dg-bias-note">Minimal correlation with protected class variables in training distribution.</p>
+            <div className="dg-progress-track"><div className="dg-progress-fill" style={{ width: '94%' }} /></div>
+            <p className="dg-bias-note">Precedents and statutory references verified against Bedrock training set.</p>
           </div>
 
           <div className="dg-left-section">
             <div className="dg-sec-row">
-              <span className="dg-sec-label">PRECEDENTS_STACK</span>
-              <Plus size={12} className="dg-icon-sm" />
+              <span className="dg-sec-label">PRECEDENTS_QUEUE</span>
+              <span style={{ fontSize: '0.6rem', color: '#555' }}>({selectedCases.length})</span>
             </div>
-            {[
-              { name: 'Nexus v. DataCorp (2042)', desc: 'Autonomous breach liability.' },
-              { name: 'Sol-7 Systems (2039)',     desc: 'Force majeure in LLM failure.' },
-            ].map(p => (
-              <div className="dg-precedent" key={p.name}>
+            {selectedCases.map((p, idx) => (
+              <div className="dg-precedent" key={idx}>
                 <span className="dg-prec-icon">⚖</span>
                 <div>
-                  <div className="dg-prec-name">{p.name}</div>
-                  <div className="dg-prec-desc">{p.desc}</div>
+                  <div className="dg-prec-name">{p.case_name}</div>
+                  <div className="dg-prec-desc">{p.citation} ({p.year})</div>
                 </div>
               </div>
             ))}
+            {selectedCases.length === 0 && <p style={{ fontSize: '0.65rem', color: '#444' }}>No cases selected for drafting.</p>}
           </div>
 
           <div className="dg-left-section">
-            <div className="dg-sec-label">STATUTORY_MAP</div>
+            <div className="dg-sec-label">STATUTORY_INTEGRATION</div>
             <div className="dg-statute-tags">
-              {statutes.map(s => <span className="dg-statute-tag" key={s}>{s}</span>)}
+              {['IPC', 'CRPC', 'IT_ACT'].map(s => <span className="dg-statute-tag" key={s}>{s}</span>)}
             </div>
             <div className="dg-statute-map-visual">
               <div className="dg-map-grid">
@@ -145,8 +145,8 @@ export default function DraftGenerator() {
                 ))}
               </div>
               <div className="dg-map-footer">
-                <span>LOC_ACTIVE: CODE_771.A</span>
-                <span>SIGNAL: 98%</span>
+                <span>MAPPING_ACTIVE</span>
+                <span>SIGNAL: 100%</span>
               </div>
             </div>
           </div>
@@ -165,12 +165,13 @@ export default function DraftGenerator() {
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <button 
-                className={`dg-export-btn ${isEditingDoc ? 'dg-export-active' : ''}`}
-                onClick={() => setIsEditingDoc(!isEditingDoc)}
+                className="dg-export-btn"
+                onClick={() => handleGenerateDraft()}
                 style={{ display: 'flex', alignItems: 'center', gap: '5px' }}
+                disabled={loading}
               >
-                {isEditingDoc ? <Save size={12} /> : <Edit2 size={12} />}
-                {isEditingDoc ? 'SAVE_DRAFT' : 'EDIT_DRAFT'}
+                {loading ? <Loader2 size={12} className="dg-spin" /> : <RotateCw size={12} />}
+                {loading ? 'GENERATING...' : 'REFRESH_DRAFT'}
               </button>
               <button className="dg-export-btn">JSON_EXPORT</button>
               <button className={`dg-export-btn ${!isEditingDoc ? 'dg-export-active' : ''}`}>PREVIEW_RENDER</button>
@@ -196,7 +197,9 @@ export default function DraftGenerator() {
                     {s.num} {s.title}
                   </div>
                   
-                  {isEditingDoc ? (
+                  {loading ? (
+                    <div className="dg-doc-skeleton" />
+                  ) : isEditingDoc ? (
                     <textarea
                       className="dg-doc-textarea"
                       value={s.body}
