@@ -44,9 +44,9 @@ const Dashboard = () => {
   const renderContent = () => {
     switch (activeFeature) {
       case 'summariser':
-        return <Summarizer />;
+        return <Summarizer onTabChange={setActiveFeature} />;
       case 'precedent':
-        return <PrecedentFinder />;
+        return <PrecedentFinder onTabChange={setActiveFeature} />;
       case 'draft':
         return <DraftGenerator />;
       case 'scheduler':

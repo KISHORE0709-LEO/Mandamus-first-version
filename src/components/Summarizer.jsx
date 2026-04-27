@@ -98,7 +98,7 @@ const ProcessingOverlay = ({ currentStage, onComplete }) => {
 };
 
 /* ─── MAIN SUMMARIZER ─── */
-export default function Summarizer() {
+export default function Summarizer({ onTabChange }) {
   const [phase, setPhase] = useState('idle'); // idle | processing | results
   const [currentStage, setCurrentStage] = useState('upload');
   const [editMode, setEditMode] = useState(false);
@@ -275,6 +275,11 @@ CONFIDENCE: ${summaryData.confidenceScore}%`;
 
   const handleFeatureNotReady = (feature) => {
     alert(`[SYSTEM_NOTICE]: The ${feature} module is currently offline or requires further integration.`);
+  };
+
+  const handleSendToPrecedent = () => {
+    localStorage.setItem('mandamus_summary', JSON.stringify(summaryData));
+    if (onTabChange) onTabChange('precedent');
   };
 
   /* ─── IDLE STATE ─── */
@@ -536,7 +541,7 @@ CONFIDENCE: ${summaryData.confidenceScore}%`;
 
           {/* ── STRONG ACTION FLOW (CTAs) ── */}
           <div className="sr-cta-group">
-            <button className="sr-cta sr-cta-primary" onClick={() => handleFeatureNotReady('PRECEDENT_FINDER')}>
+            <button className="sr-cta sr-cta-primary" onClick={handleSendToPrecedent}>
               <Search size={18} />
               <div className="sr-cta-txt">
                 <span className="sr-cta-main">SEND TO PRECEDENT FINDER</span>
