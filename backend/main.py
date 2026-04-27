@@ -78,42 +78,27 @@ def summarise_with_bedrock(extracted_text: str) -> dict:
         "is_undertrial (boolean), confidence_score (number between 0-100)."
     )
     
-    messages = [
-        {
-            "role": "user",
-            "content": f"Document text:\n{extracted_text}"
-        }
-    ]
-    
     try:
-        response = bedrock.invoke_model(
-            modelId="us.anthropic.claude-sonnet-4-6",
-            body=json.dumps({
-                "anthropic_version": "bedrock-2023-05-31",
-                "max_tokens": 4096,
-                "system": system_prompt,
-                "messages": messages,
-                "temperature": 0.0
-            }),
-            contentType="application/json",
-            accept="application/json"
+        response = bedrock.converse(
+            modelId="us.amazon.nova-pro-v1:0",
+            messages=[
+                {
+                    "role": "user",
+                    "content": [{"text": f"System Guidelines: {system_prompt}\n\nDocument Text:\n{extracted_text}"}]
+                }
+            ],
+            inferenceConfig={"maxTokens": 4096}
         )
         
-        response_body = json.loads(response.get('body').read())
-        content = response_body.get('content', [])[0].get('text', '')
+        result_text = response['output']['message']['content'][0]['text']
         
-        # Clean up any residual markdown backticks
-        content = content.strip()
-        if content.startswith("```json"):
-            content = content[7:]
-        elif content.startswith("```"):
-            content = content[3:]
-        if content.endswith("```"):
-            content = content[:-3]
-        content = content.strip()
+        # Clean up any potential markdown formatting
+        if result_text.startswith("```json"):
+            result_text = result_text.replace("```json\n", "").replace("\n```", "")
+        elif result_text.startswith("```"):
+            result_text = result_text.replace("```\n", "").replace("\n```", "")
             
-        parsed_json = json.loads(content)
-        return parsed_json
+        return json.loads(result_text.strip())
         
     except json.JSONDecodeError as e:
         logger.error(f"Failed to parse JSON from Bedrock response: {str(e)}")

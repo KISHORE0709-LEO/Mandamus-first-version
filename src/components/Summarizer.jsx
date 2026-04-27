@@ -247,6 +247,36 @@ export default function Summarizer() {
     startProcessing();
   };
 
+  const handleDownload = () => {
+    const textContent = `CASE ABSTRACT: ${summaryData.caseName}
+ID: ${summaryData.caseId} | JURISDICTION: ${summaryData.jurisdiction}
+--------------------------------------------------
+PETITIONER: ${summaryData.petitioner} (Counsel: ${summaryData.petitionerCounsel})
+RESPONDENT: ${summaryData.respondent} (Counsel: ${summaryData.respondentCounsel})
+--------------------------------------------------
+FACTS:
+${summaryData.facts.map((f, i) => `${i + 1}. ${f}`).join('\n')}
+--------------------------------------------------
+LEGAL QUESTIONS:
+${summaryData.legalQuestions.map((q, i) => `- ${q}`).join('\n')}
+--------------------------------------------------
+STATUTES:
+${(summaryData.ipcSections || []).map(s => `${s.section}: ${s.description}`).join('\n')}
+--------------------------------------------------
+CONFIDENCE: ${summaryData.confidenceScore}%`;
+    const blob = new Blob([textContent], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${summaryData.caseId || 'case'}_Abstract.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleFeatureNotReady = (feature) => {
+    alert(`[SYSTEM_NOTICE]: The ${feature} module is currently offline or requires further integration.`);
+  };
+
   /* ─── IDLE STATE ─── */
   if (phase === 'idle') {
     return (
@@ -412,13 +442,31 @@ export default function Summarizer() {
           <div className="sr-parties">
             <div className="sr-party">
               <span className="sr-party-role">PETITIONER</span>
-              <div className="sr-party-name">{summaryData.petitioner || 'Unknown'}</div>
-              <div className="sr-party-dept">COUNSEL: {summaryData.petitionerCounsel || 'Unknown'}</div>
+              {editMode ? (
+                <>
+                  <input className="sr-edit-input" value={summaryData.petitioner || ''} onChange={e => setSummaryData({...summaryData, petitioner: e.target.value})} placeholder="Name" style={{marginBottom: '5px'}} />
+                  <input className="sr-edit-input" value={summaryData.petitionerCounsel || ''} onChange={e => setSummaryData({...summaryData, petitionerCounsel: e.target.value})} placeholder="Counsel" />
+                </>
+              ) : (
+                <>
+                  <div className="sr-party-name">{summaryData.petitioner || 'Unknown'}</div>
+                  <div className="sr-party-dept">COUNSEL: {summaryData.petitionerCounsel || 'Unknown'}</div>
+                </>
+              )}
             </div>
             <div className="sr-party">
               <span className="sr-party-role">RESPONDENT</span>
-              <div className="sr-party-name">{summaryData.respondent || 'Unknown'}</div>
-              <div className="sr-party-dept">COUNSEL: {summaryData.respondentCounsel || 'Unknown'}</div>
+              {editMode ? (
+                <>
+                  <input className="sr-edit-input" value={summaryData.respondent || ''} onChange={e => setSummaryData({...summaryData, respondent: e.target.value})} placeholder="Name" style={{marginBottom: '5px'}} />
+                  <input className="sr-edit-input" value={summaryData.respondentCounsel || ''} onChange={e => setSummaryData({...summaryData, respondentCounsel: e.target.value})} placeholder="Counsel" />
+                </>
+              ) : (
+                <>
+                  <div className="sr-party-name">{summaryData.respondent || 'Unknown'}</div>
+                  <div className="sr-party-dept">COUNSEL: {summaryData.respondentCounsel || 'Unknown'}</div>
+                </>
+              )}
             </div>
           </div>
 
@@ -470,8 +518,17 @@ export default function Summarizer() {
             <div className="sr-statutes">
               {(summaryData.ipcSections || []).map((statute, i) => (
                 <div className="sr-statute" key={i}>
-                  <span className="sr-stat-code">{statute.section || 'UNKNOWN'}</span>
-                  <p>{statute.description || ''}</p>
+                  {editMode ? (
+                    <>
+                      <input className="sr-edit-input" value={statute.section || ''} onChange={e => { const s = [...summaryData.ipcSections]; s[i].section = e.target.value; setSummaryData({...summaryData, ipcSections: s}) }} style={{width: '100px', marginBottom: '5px'}} />
+                      <textarea className="sr-edit-textarea sr-edit-textarea-sm" value={statute.description || ''} onChange={e => { const s = [...summaryData.ipcSections]; s[i].description = e.target.value; setSummaryData({...summaryData, ipcSections: s}) }} />
+                    </>
+                  ) : (
+                    <>
+                      <span className="sr-stat-code">{statute.section || 'UNKNOWN'}</span>
+                      <p>{statute.description || ''}</p>
+                    </>
+                  )}
                 </div>
               ))}
             </div>
@@ -479,7 +536,7 @@ export default function Summarizer() {
 
           {/* ── STRONG ACTION FLOW (CTAs) ── */}
           <div className="sr-cta-group">
-            <button className="sr-cta sr-cta-primary">
+            <button className="sr-cta sr-cta-primary" onClick={() => handleFeatureNotReady('PRECEDENT_FINDER')}>
               <Search size={18} />
               <div className="sr-cta-txt">
                 <span className="sr-cta-main">SEND TO PRECEDENT FINDER</span>
@@ -488,7 +545,7 @@ export default function Summarizer() {
               <ChevronRight size={20} />
             </button>
             <div className="sr-cta-row">
-              <button className="sr-cta sr-cta-secondary">
+              <button className="sr-cta sr-cta-secondary" onClick={() => handleFeatureNotReady('DRAFT_GENERATOR')}>
                 <FileText size={16} />
                 <div className="sr-cta-txt">
                   <span className="sr-cta-main">GENERATE DRAFT</span>
@@ -496,7 +553,7 @@ export default function Summarizer() {
                 </div>
                 <ChevronRight size={18} />
               </button>
-              <button className="sr-cta sr-cta-tertiary">
+              <button className="sr-cta sr-cta-tertiary" onClick={() => handleFeatureNotReady('SAVE_TO_REPOSITORY')}>
                 <Save size={16} />
                 <div className="sr-cta-txt">
                   <span className="sr-cta-main">SAVE CASE</span>
@@ -532,8 +589,8 @@ export default function Summarizer() {
             )}
           </div>
 
-          <button className="sr-dl-btn"><Download size={13} /> DOWNLOAD CASE ABSTRACT (PDF)</button>
-          <button className="sr-share-btn">SHARE WITH LEGAL TEAM</button>
+          <button className="sr-dl-btn" onClick={handleDownload}><Download size={13} /> DOWNLOAD CASE ABSTRACT (TXT)</button>
+          <button className="sr-share-btn" onClick={() => handleFeatureNotReady('SHARE_PROTOCOL')}>SHARE WITH LEGAL TEAM</button>
         </div>
       </div>
     </div>
