@@ -251,6 +251,69 @@
   color: #e02020;
 }
 
+/* SELECTION AND REASONING STYLES */
+.pf-selected-tag {
+  background: rgba(224, 32, 32, 0.1);
+  color: #e02020;
+  border: 1px solid rgba(224, 32, 32, 0.3);
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+}
+
+.pf-card-selected { 
+  border-color: #e02020 !important; 
+  background: rgba(224, 32, 32, 0.03);
+  box-shadow: 0 0 15px rgba(224, 32, 32, 0.1);
+}
+
+.pf-reason {
+  font-size: 0.72rem;
+  color: #aaa;
+  margin-bottom: 14px;
+  line-height: 1.5;
+  background: #111;
+  border-left: 2px solid #555;
+  padding: 8px 12px;
+}
+.pf-reason-label {
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: #e02020;
+  letter-spacing: 0.05em;
+  margin-right: 6px;
+}
+
+/* EXPANDABLE SECTION */
+.pf-expand-section {
+  margin-top: 16px;
+  border-top: 1px dashed #2a2a2a;
+  padding-top: 12px;
+}
+.pf-expand-toggle {
+  background: transparent;
+  border: none;
+  color: #666;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.2s;
+}
+.pf-expand-toggle:hover { color: #ccc; }
+.pf-full-summary {
+  margin-top: 12px;
+  font-size: 0.8rem;
+  color: #ddd;
+  line-height: 1.6;
+  background: #0a0a0a;
+  padding: 14px;
+  border: 1px solid #1a1a1a;
+}
+
 /* SCORE PANEL */
 .pf-card-score {
   width: 140px;
