@@ -19,7 +19,7 @@ from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 
 # Load environment variables from .env
-load_dotenv()
+load_dotenv(override=True)
 
 app = FastAPI()
 
@@ -87,7 +87,7 @@ def summarise_with_bedrock(extracted_text: str) -> dict:
     
     try:
         response = bedrock.invoke_model(
-            modelId="anthropic.claude-3-sonnet-20240229-v1:0",
+            modelId="us.anthropic.claude-sonnet-4-6",
             body=json.dumps({
                 "anthropic_version": "bedrock-2023-05-31",
                 "max_tokens": 4096,
