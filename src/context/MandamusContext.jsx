@@ -18,7 +18,7 @@ const defaultState = {
 export const MandamusProvider = ({ children }) => {
   const [state, setState] = useState(() => {
     try {
-      const saved = localStorage.getItem('mandamus_case_state');
+      const saved = sessionStorage.getItem('mandamus_case_state');
       if (saved) {
         return JSON.parse(saved);
       }
@@ -29,7 +29,7 @@ export const MandamusProvider = ({ children }) => {
   });
 
   useEffect(() => {
-    localStorage.setItem('mandamus_case_state', JSON.stringify(state));
+    sessionStorage.setItem('mandamus_case_state', JSON.stringify(state));
   }, [state]);
 
   const updateState = (updates) => {
@@ -38,9 +38,14 @@ export const MandamusProvider = ({ children }) => {
 
   const reinitialize = () => {
     setState(defaultState);
-    localStorage.removeItem('mandamus_case_state');
+    sessionStorage.removeItem('mandamus_case_state');
     
     // Clear legacy local storage items to ensure clean slate
+    sessionStorage.removeItem('mandamus_summary');
+    sessionStorage.removeItem('mandamus_precedents');
+    sessionStorage.removeItem('mandamus_draft_state');
+    sessionStorage.removeItem('mandamus_saved_draft');
+    localStorage.removeItem('mandamus_case_state');
     localStorage.removeItem('mandamus_summary');
     localStorage.removeItem('mandamus_precedents');
     localStorage.removeItem('mandamus_draft_state');
