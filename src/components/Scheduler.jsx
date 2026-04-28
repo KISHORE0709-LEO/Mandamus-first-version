@@ -62,8 +62,7 @@ export default function Scheduler({ onTabChange }) {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Readiness
-      const rRes = await fetch('http://localhost:8000/scheduler/readiness', {
+      const p1 = fetch('http://localhost:8000/scheduler/readiness', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           summariser_status: state.summariser_status || 'idle',
@@ -71,23 +70,35 @@ export default function Scheduler({ onTabChange }) {
           draft_status: state.draft_status || 'idle'
         })
       });
-      const rData = await rRes.json();
+
+      const p2 = state.scheduler_status !== 'scheduled' 
+        ? fetch('http://localhost:8000/scheduler/slots', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              case_id: caseId,
+              case_type: state.summariser_output?.caseType || 'General',
+              pending_duration: pendingDuration,
+              is_undertrial: isUndertrial
+            })
+          })
+        : Promise.resolve({ json: () => [] });
+
+      const p3 = fetch('http://localhost:8000/scheduler/calendar');
+      const p4 = fetch(`http://localhost:8000/scheduler/adjournments?case_id=${caseId}`);
+
+      const [rRes, sRes, cRes, hRes] = await Promise.all([p1, p2, p3, p4]);
+
+      const [rData, sData, cData, hData] = await Promise.all([
+        rRes.json(),
+        sRes.json(),
+        cRes.json(),
+        hRes.json()
+      ]);
+
       setReadiness({ score: rData.score, status: rData.status, missing: rData.missing_items, prereqs: rData.prerequisites_met });
 
-      // Slots
       if (state.scheduler_status !== 'scheduled') {
-        const sRes = await fetch('http://localhost:8000/scheduler/slots', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            case_id: caseId,
-            case_type: state.summariser_output?.caseType || 'General',
-            pending_duration: pendingDuration,
-            is_undertrial: isUndertrial
-          })
-        });
-        const sData = await sRes.json();
         setSlots(sData);
-        
         const cSlot = sData.find(s => s.has_conflict);
         if (cSlot) {
           setConflictSlot(cSlot);
@@ -95,14 +106,7 @@ export default function Scheduler({ onTabChange }) {
         }
       }
 
-      // Calendar
-      const cRes = await fetch('http://localhost:8000/scheduler/calendar');
-      const cData = await cRes.json();
       setCalData({ month: cData.current_month, year: cData.year, days: cData.days });
-
-      // History
-      const hRes = await fetch(`http://localhost:8000/scheduler/adjournments?case_id=${caseId}`);
-      const hData = await hRes.json();
       setHistory(hData);
 
     } catch (err) {

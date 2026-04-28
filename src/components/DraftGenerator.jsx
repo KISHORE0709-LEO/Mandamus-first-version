@@ -30,7 +30,7 @@ const DraftProcessingOverlay = () => (
   </div>
 );
 
-export default function DraftGenerator() {
+export default function DraftGenerator({ onTabChange }) {
   const { state, updateState } = useMandamus();
 
   const [checked, setChecked] = useState(new Set());
@@ -38,6 +38,9 @@ export default function DraftGenerator() {
   const [loading, setLoading] = useState(false);
   const [hoveredRef, setHoveredRef] = useState(null);
   const [isValidating, setIsValidating] = useState(false);
+  
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [showToast, setShowToast] = useState(false);
 
   const selectedCases = state.selected_precedents || [];
   const fullSummary = state.summariser_output || {};
@@ -170,8 +173,17 @@ export default function DraftGenerator() {
   };
 
   const handleApproveDraft = () => {
+    setShowConfirmModal(true);
+  };
+
+  const confirmApprove = () => {
     updateState({ draft_status: 'approved' });
-    alert('Draft verified and officially approved for court filing.');
+    setShowConfirmModal(false);
+    setShowToast(true);
+    setTimeout(() => {
+      setShowToast(false);
+      if (onTabChange) onTabChange('scheduler');
+    }, 1500);
   };
 
   if (state.summariser_status !== 'complete' || !state.summariser_output) {
@@ -453,13 +465,41 @@ export default function DraftGenerator() {
             </>
           )}
 
-          <button className={`dg-approve-btn ${validation && !isValidating ? 'dg-approve-active' : ''}`} disabled={!validation || isValidating} onClick={handleApproveDraft}>
-            APPROVE_DRAFT
+          <button 
+            className={`dg-approve-btn ${validation && !isValidating ? 'dg-approve-active' : ''}`} 
+            disabled={!validation || isValidating || state.draft_status === 'approved'} 
+            onClick={handleApproveDraft}
+            style={state.draft_status === 'approved' ? { background: '#00ff00', color: '#000', borderColor: '#00ff00' } : {}}
+          >
+            {state.draft_status === 'approved' ? 'APPROVED ✓' : 'APPROVE_DRAFT'}
           </button>
-          {(!validation || isValidating) && <p className="dg-approve-note">Validation required to unlock filing.</p>}
+          {(!validation || isValidating) && state.draft_status !== 'approved' && <p className="dg-approve-note">Validation required to unlock filing.</p>}
         </div>
 
       </div>
+
+      {/* CONFIRM MODAL */}
+      {showConfirmModal && (
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999 }}>
+          <div style={{ background: '#0a0a0a', border: '1px solid #333', padding: '30px', width: '400px', maxWidth: '90%' }}>
+            <h3 style={{ color: '#fff', marginBottom: '15px', fontFamily: 'monospace' }}>APPROVE DRAFT</h3>
+            <p style={{ color: '#888', fontSize: '0.9rem', marginBottom: '20px' }}>
+              Approve this draft and proceed to hearing scheduling?
+            </p>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+              <button onClick={() => setShowConfirmModal(false)} style={{ background: 'transparent', border: '1px solid #333', color: '#fff', padding: '8px 16px', cursor: 'pointer', fontFamily: 'monospace' }}>CANCEL</button>
+              <button onClick={confirmApprove} style={{ background: '#e02020', border: 'none', color: '#fff', padding: '8px 16px', cursor: 'pointer', fontFamily: 'monospace' }}>CONFIRM</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SUCCESS TOAST */}
+      {showToast && (
+        <div style={{ position: 'fixed', bottom: '20px', right: '20px', background: '#00ff00', color: '#000', padding: '15px 20px', fontFamily: 'monospace', fontWeight: 'bold', zIndex: 9999, animation: 'fadeIn 0.3s ease-in-out', border: '1px solid #00ff00' }}>
+          Draft approved. Proceeding to Scheduler...
+        </div>
+      )}
     </div>
   );
 }
