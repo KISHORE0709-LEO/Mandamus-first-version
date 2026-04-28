@@ -87,7 +87,11 @@ def summarise_with_bedrock(extracted_text: str) -> dict:
         "respondent (string), respondent_counsel (string), filing_date (string), pending_duration (string), "
         "key_facts (array of 3-5 strings), ipc_sections (array of objects with section and description fields), "
         "core_legal_questions (array of strings), evidence (array of strings), case_type (string like CRIMINAL_PETITION), "
-        "is_undertrial (boolean), confidence_score (number between 0-100)."
+        "is_undertrial (boolean), confidence_score (number between 0-100), "
+        "argument_strength (object with petitioner and respondent numeric values 0-100), "
+        "procedural_path (array of up to 3 objects with date and event strings), "
+        "case_outcome_analysis (object with title, probability_score number, description string, and key_insight string), "
+        "student_mode (object with key_facts array of simple strings, legal_questions array of simple strings, and outcome_explanation simple string)."
     )
     
     try:
