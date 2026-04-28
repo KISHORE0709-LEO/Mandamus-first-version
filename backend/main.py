@@ -438,7 +438,13 @@ async def get_precedent_frequency():
 class DraftRequest(BaseModel):
     query: str
     selected_cases: list
-    summary: str = ""
+    summary: dict = {}
+    draft_type: str = "Petition"
+
+class ValidateRequest(BaseModel):
+    draft_sections: list
+    summary: dict = {}
+    selected_cases: list
 
 @app.post("/draft/generate")
 async def generate_draft(request: DraftRequest):
@@ -447,12 +453,15 @@ async def generate_draft(request: DraftRequest):
         
         precedents_context = ""
         for i, c in enumerate(request.selected_cases):
-            precedents_context += f"{i+1}. {c.get('case_name')} ({c.get('year')}) - {c.get('citation')}: {c.get('outcome_summary')}\n"
+            reasoning = c.get('reason_for_match', '')
+            precedents_context += f"{i+1}. {c.get('case_name')} ({c.get('year')}) - {c.get('citation')}\nOutcome: {c.get('outcome_summary')}\nRelevance: {reasoning}\n\n"
 
-        prompt = f"""You are a senior Indian legal advocate. Generate a formal legal draft for a petition based on the following:
+        summary_json = json.dumps(request.summary, indent=2)
 
-CASE SUMMARY:
-{request.summary}
+        prompt = f"""You are a senior Indian legal advocate. Generate a formal {request.draft_type} based on the following:
+
+CASE SUMMARY & EXTRACTED DATA:
+{summary_json}
 
 PRIMARY LEGAL QUESTION:
 {request.query}
@@ -462,11 +471,18 @@ SELECTED PRECEDENTS TO APPLY:
 
 Return ONLY a valid JSON object with a 'sections' key. Each section in the array must have:
 - num (string, e.g., 'I.', 'II.')
-- title (string, e.g., 'STATEMENT OF FACTS', 'ARGUMENTS')
+- title (string)
 - body (string, the detailed legal text)
 - refs (array of strings, citations or exhibits mentioned in that section)
 
-Include sections for: STATEMENT OF FACTS, LEGAL FRAMEWORK (mentioning relevant IPC/CrPC/IT Act sections), PRECEDENTS APPLIED, and PROPOSED ORDER.
+You MUST include these exact sections in this order, formatted properly for a {request.draft_type}:
+1. Statement of Facts (drawn accurately from the CASE SUMMARY)
+2. Issues Presented
+3. Legal Framework (mentioning relevant IPC/CrPC/IT Act sections from the summary)
+4. Arguments
+5. Precedent Support (integrate the SELECTED PRECEDENTS with clear relevance reasoning)
+6. Final Relief/Judgment
+
 Keep the tone formal, academic, and highly professional. Return only the JSON, no markdown, no explanation."""
 
         response = bedrock.converse(
@@ -486,6 +502,290 @@ Keep the tone formal, academic, and highly professional. Return only the JSON, n
 
     except Exception as e:
         logger.error(f"Drafting error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/draft/validate")
+async def validate_draft(request: ValidateRequest):
+    try:
+        bedrock = get_bedrock_client()
+        
+        draft_text = ""
+        for s in request.draft_sections:
+            draft_text += f"[{s.get('title')}]\n{s.get('body')}\n\n"
+
+        summary_json = json.dumps(request.summary)
+        cases_json = json.dumps([c.get('case_name') for c in request.selected_cases])
+
+        prompt = f"""You are a senior legal reviewer. Evaluate this generated legal draft against the original facts and precedents.
+
+ORIGINAL CASE SUMMARY:
+{summary_json}
+
+SELECTED PRECEDENTS:
+{cases_json}
+
+GENERATED DRAFT:
+{draft_text}
+
+Evaluate the draft and return ONLY a valid JSON object with the following structure:
+{{
+  "scores": {{
+    "LEGAL_LOGIC": <number 0-100>,
+    "PRECEDENT_MATCH": <number 0-100>,
+    "FACTUAL_CONSISTENCY": <number 0-100>
+  }},
+  "inconsistencies": [
+    <array of short strings highlighting specific factual errors or weak reasoning>
+  ],
+  "suggestions": [
+    <array of short strings suggesting improvements or missing legal framework>
+  ]
+}}
+
+Keep inconsistencies and suggestions brief and actionable (max 3 each). Return only the JSON, no markdown."""
+
+        response = bedrock.converse(
+            modelId="us.amazon.nova-pro-v1:0",
+            messages=[{"role": "user", "content": [{"text": prompt}]}],
+            inferenceConfig={"maxTokens": 1000, "temperature": 0.0}
+        )
+        
+        raw_text = response['output']['message']['content'][0]['text'].strip()
+        if "```json" in raw_text:
+            raw_text = raw_text.split("```json")[1].split("```")[0].strip()
+        elif "```" in raw_text:
+            raw_text = raw_text.split("```")[1].split("```")[0].strip()
+            
+        data = json.loads(raw_text)
+        return data
+
+    except Exception as e:
+        logger.error(f"Validation error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+class ReadinessRequest(BaseModel):
+    summariser_status: str
+    selected_precedents: list
+    draft_status: str
+
+@app.post("/scheduler/readiness")
+async def get_readiness(request: ReadinessRequest):
+    score = 0
+    missing = []
+    prereqs = []
+    
+    if request.summariser_status == "complete":
+        score += 25
+        prereqs.append("Summariser Complete")
+    else:
+        missing.append("Case parsing incomplete")
+        
+    if request.selected_precedents and len(request.selected_precedents) > 0:
+        score += 25
+        prereqs.append("Precedents Selected")
+    else:
+        missing.append("No precedents linked")
+        
+    if request.draft_status == "approved":
+        score += 25
+        prereqs.append("Draft Approved")
+    else:
+        missing.append("Draft pending approval")
+        
+    # Default parties confirmed for demo purposes
+    score += 25
+    prereqs.append("Parties Confirmed")
+    
+    status = "OPTIMAL" if score == 100 else "REVIEW" if score >= 50 else "CRITICAL"
+    
+    return {
+        "score": score,
+        "status": status,
+        "missing_items": missing,
+        "prerequisites_met": prereqs
+    }
+
+class SlotRequest(BaseModel):
+    case_id: str
+    case_type: str
+    pending_duration: str
+    is_undertrial: bool
+
+@app.post("/scheduler/slots")
+async def generate_slots(request: SlotRequest):
+    try:
+        bedrock = get_bedrock_client()
+        today = datetime.now().strftime("%B %d, %Y")
+        
+        prompt = f"""You are a court scheduling AI for Indian judiciary. Given this case:
+Case: {request.case_id}
+Type: {request.case_type}
+Pending: {request.pending_duration}
+Priority: {request.is_undertrial}
+Today's date: {today}
+
+Generate exactly 3 hearing slot recommendations as JSON array.
+Each slot must have:
+- slot_id (PRIORITY_ALPHA, SECONDARY_BETA, TERTIARY_GAMMA)
+- date (realistic future date within next 30 days, formatted as MMMM DD YYYY)
+- time (realistic court time like 09:30 AM IST)
+- courtroom (realistic like COURTROOM 4B or VIRTUAL CHAMBER 9)
+- reason (one sentence why this slot was selected)
+- is_virtual (boolean)
+- has_conflict (boolean — make first slot have a conflict)
+- conflict_reason (if has_conflict, explain why like counsel unavailable)
+- alternative_slots (if has_conflict, array of 2 alternative date-time strings)
+
+Return only valid JSON array. No extra text."""
+
+        response = bedrock.converse(
+            modelId="us.amazon.nova-pro-v1:0",
+            messages=[{"role": "user", "content": [{"text": prompt}]}],
+            inferenceConfig={"maxTokens": 2000, "temperature": 0.2}
+        )
+        
+        raw_text = response['output']['message']['content'][0]['text'].strip()
+        if "```json" in raw_text:
+            raw_text = raw_text.split("```json")[1].split("```")[0].strip()
+        elif "```" in raw_text:
+            raw_text = raw_text.split("```")[1].split("```")[0].strip()
+            
+        data = json.loads(raw_text)
+        return data
+
+    except Exception as e:
+        logger.error(f"Slot generation error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/scheduler/calendar")
+async def get_calendar():
+    import calendar
+    now = datetime.now()
+    month_name = now.strftime("%B %Y").upper()
+    
+    # Generate days for the current month
+    cal = calendar.monthcalendar(now.year, now.month)
+    days = []
+    for week in cal:
+        for day in week:
+            if day == 0:
+                days.append({"n": "", "dim": True})
+            else:
+                days.append({
+                    "n": day, 
+                    "dim": False, 
+                    "today": day == now.day
+                })
+                
+    # Restructure into rows of 7
+    rows = []
+    for i in range(0, len(days), 7):
+        rows.append(days[i:i+7])
+        
+    return {
+        "current_month": month_name,
+        "year": now.year,
+        "days": rows
+    }
+
+@app.get("/scheduler/adjournments")
+async def get_adjournments(case_id: str):
+    try:
+        bedrock = get_bedrock_client()
+        prompt = f"""Generate a realistic adjournment history for case {case_id} with 3-4 past adjournment entries.
+Each entry must have:
+- date (past date formatted as MMM DD, YYYY)
+- title (type of adjournment like Motion to Suppress, Standard Continuance, Service Extension)
+- description (one sentence reason)
+- status (GRANTED or DENIED)
+Return only valid JSON array."""
+
+        response = bedrock.converse(
+            modelId="us.amazon.nova-pro-v1:0",
+            messages=[{"role": "user", "content": [{"text": prompt}]}],
+            inferenceConfig={"maxTokens": 1000, "temperature": 0.4}
+        )
+        
+        raw_text = response['output']['message']['content'][0]['text'].strip()
+        if "```json" in raw_text:
+            raw_text = raw_text.split("```json")[1].split("```")[0].strip()
+        elif "```" in raw_text:
+            raw_text = raw_text.split("```")[1].split("```")[0].strip()
+            
+        data = json.loads(raw_text)
+        return data
+
+    except Exception as e:
+        logger.error(f"Adjournment history error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+class ConfirmSlotRequest(BaseModel):
+    case_id: str
+    slot: dict
+
+@app.post("/scheduler/confirm")
+async def confirm_slot(request: ConfirmSlotRequest):
+    try:
+        record = {
+            "case_id": request.case_id,
+            "slot": request.slot,
+            "confirmed_at": datetime.now(timezone.utc).isoformat()
+        }
+        
+        file_path = "confirmed_hearings.json"
+        existing = []
+        if os.path.exists(file_path):
+            with open(file_path, "r") as f:
+                existing = json.load(f)
+                
+        existing.append(record)
+        
+        with open(file_path, "w") as f:
+            json.dump(existing, f, indent=2)
+            
+        return {"status": "success", "message": "Slot successfully confirmed and saved."}
+    except Exception as e:
+        logger.error(f"Slot confirmation error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+class AdjournmentReqModel(BaseModel):
+    case_id: str
+    reason: str
+    notes: Optional[str] = None
+    requested_date: str
+
+@app.post("/scheduler/adjournment")
+async def request_adjournment(request: AdjournmentReqModel):
+    try:
+        bedrock = get_bedrock_client()
+        prompt = f"""Given adjournment reason: {request.reason}
+Notes: {request.notes}
+Requested date: {request.requested_date}
+for case: {request.case_id}
+Return ONLY a JSON object with:
+- approved (boolean — 70% chance true)
+- new_suggested_date (string, if approved, either the requested date or a realistic alternative)
+- rejection_reason (string, if not approved, why it was denied)
+- formal_order_text (string, one paragraph formal court language about this adjournment decision)
+Return only valid JSON object."""
+
+        response = bedrock.converse(
+            modelId="us.amazon.nova-pro-v1:0",
+            messages=[{"role": "user", "content": [{"text": prompt}]}],
+            inferenceConfig={"maxTokens": 1000, "temperature": 0.7}
+        )
+        
+        raw_text = response['output']['message']['content'][0]['text'].strip()
+        if "```json" in raw_text:
+            raw_text = raw_text.split("```json")[1].split("```")[0].strip()
+        elif "```" in raw_text:
+            raw_text = raw_text.split("```")[1].split("```")[0].strip()
+            
+        data = json.loads(raw_text)
+        return data
+
+    except Exception as e:
+        logger.error(f"Adjournment request error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
