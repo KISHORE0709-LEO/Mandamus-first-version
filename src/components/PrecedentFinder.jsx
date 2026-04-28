@@ -4,6 +4,7 @@ import {
   ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
+import { useMandamus } from '../context/MandamusContext';
 import './PrecedentFinder.css';
 
 const courtLevels = ['ALL', 'SUPREME', 'HIGH_COURT', 'DISTRICT'];
@@ -32,25 +33,26 @@ const CustomTooltip = ({ active, payload, label }) => {
 };
 
 export default function PrecedentFinder({ onTabChange }) {
+  const { state, updateState } = useMandamus();
+  
   const [query, setQuery] = useState('');
-  const [summaryContext, setSummaryContext] = useState(null);
   const [activeLevel, setActiveLevel] = useState('ALL');
   const [activeTime, setActiveTime] = useState('HISTORICAL');
-  const [selected, setSelected] = useState(new Set());
   const [expandedCard, setExpandedCard] = useState(null);
   const [cases, setCases] = useState([]);
   const [graphData, setGraphData] = useState([]);
   const [loading, setLoading] = useState(false);
 
+  const selected = new Set(state.selected_precedents ? state.selected_precedents.map(c => c.case_id) : []);
+
   useEffect(() => {
-    const stored = localStorage.getItem('mandamus_summary');
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      setSummaryContext(parsed);
+    if (state.summariser_status === 'complete' && state.summariser_output) {
+      const parsed = state.summariser_output;
       const q = parsed.legalQuestions?.[0] || parsed.caseName || '';
-      setQuery(q);
-      // Auto-trigger search with full context
-      searchPrecedents(q, parsed);
+      if (!query && cases.length === 0 && !loading) {
+        setQuery(q);
+        searchPrecedents(q, parsed);
+      }
     }
     
     // Fetch frequency data
@@ -69,9 +71,9 @@ export default function PrecedentFinder({ onTabChange }) {
         setGraphData(formattedData);
       })
       .catch(err => console.error("Error fetching frequency data:", err));
-  }, []);
+  }, [state.summariser_status]);
 
-  const searchPrecedents = (q = query, ctx = summaryContext) => {
+  const searchPrecedents = (q = query, ctx = state.summariser_output) => {
     setLoading(true);
     setCases([]);
     fetch('http://localhost:8000/precedent/search', {
@@ -98,16 +100,47 @@ export default function PrecedentFinder({ onTabChange }) {
     });
   };
 
+  const toggle = (caseId) => {
+    const currentSelected = state.selected_precedents || [];
+    const exists = currentSelected.find(c => c.case_id === caseId);
+    let newSelected;
+    if (exists) {
+      newSelected = currentSelected.filter(c => c.case_id !== caseId);
+    } else {
+      const caseObj = cases.find(c => c.case_id === caseId);
+      if (caseObj) {
+        newSelected = [...currentSelected, caseObj];
+      } else {
+        newSelected = currentSelected;
+      }
+    }
+    updateState({ selected_precedents: newSelected });
+  };
+
   const handleDraftNav = () => {
-    const selectedCaseObjects = cases.filter(c => selected.has(c.case_id));
-    localStorage.setItem('mandamus_precedents', JSON.stringify(selectedCaseObjects));
     if (onTabChange) onTabChange('draft');
   };
 
   const scoreColor = (s) => s >= 96 ? '#e02020' : s >= 90 ? '#888' : '#555';
 
+  if (state.summariser_status !== 'complete' || !state.summariser_output) {
+    return (
+      <div className="pf-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '80vh' }}>
+        <div style={{ textAlign: 'center', padding: '40px', border: '1px solid #333', background: '#0a0a0a' }}>
+          <h2 style={{ color: '#e02020', marginBottom: '15px', fontFamily: 'monospace', letterSpacing: '0.1em' }}>PREREQUISITE REQUIRED</h2>
+          <p style={{ color: '#888', fontSize: '0.85rem' }}>Please complete the Summariser first before searching precedents.</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="pf-page">
+      {/* AUTO POPULATED BANNER */}
+      <div style={{ background: 'rgba(224, 32, 32, 0.1)', border: '1px solid #e02020', padding: '8px 15px', color: '#e02020', fontSize: '0.7rem', fontFamily: 'monospace', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <span style={{ display: 'inline-block', width: '6px', height: '6px', background: '#e02020', borderRadius: '50%' }} />
+        Search context auto-populated from Summariser
+      </div>
 
       {/* SEARCH BAR */}
       <div className="pf-search-bar">
@@ -270,7 +303,7 @@ export default function PrecedentFinder({ onTabChange }) {
             <span className="pf-bottom-main">CASES_SELECTED</span>
             <span className="pf-bottom-sub">READY_FOR_DRAFTING</span>
           </div>
-          <button className="pf-clear" onClick={() => setSelected(new Set())}>CLEAR_QUEUE</button>
+          <button className="pf-clear" onClick={() => updateState({ selected_precedents: [] })}>CLEAR_QUEUE</button>
           <button className="pf-draft-btn" onClick={handleDraftNav}>USE_IN_DRAFT_GENERATOR <ArrowRight size={16} /></button>
         </div>
       )}

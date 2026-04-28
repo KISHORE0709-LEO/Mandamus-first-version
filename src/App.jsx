@@ -17,6 +17,7 @@ import HowItWorksPage from './pages/HowItWorksPage';
 import AboutPage from './pages/AboutPage';
 import VirtualHearing from './components/virtual_hearing/VirtualHearing';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { MandamusProvider } from './context/MandamusContext';
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
@@ -78,32 +79,34 @@ const Dashboard = () => {
 function App() {
   return (
     <AuthProvider>
-      <Router>
-        <div className="app-container">
-          {/* Global Fixed Background */}
-          <div className="dynamic-bg" style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: 0 }}>
-            <div className="orb orb-1"></div>
-            <div className="orb orb-2"></div>
-            <div className="orb orb-3"></div>
-            <div className="grid-overlay"></div>
-          </div>
+      <MandamusProvider>
+        <Router>
+          <div className="app-container">
+            {/* Global Fixed Background */}
+            <div className="dynamic-bg" style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', zIndex: 0 }}>
+              <div className="orb orb-1"></div>
+              <div className="orb orb-2"></div>
+              <div className="orb orb-3"></div>
+              <div className="grid-overlay"></div>
+            </div>
 
-          <div style={{ position: 'relative', zIndex: 1 }}>
-            <Routes>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/how-it-works" element={<HowItWorksPage />} />
-              <Route path="/login" element={<AuthPage />} />
-              <Route path="/about" element={<AboutPage />} />
-              <Route path="/dashboard" element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              } />
-              <Route path="*" element={<Navigate to="/" />} />
-            </Routes>
+            <div style={{ position: 'relative', zIndex: 1 }}>
+              <Routes>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/how-it-works" element={<HowItWorksPage />} />
+                <Route path="/login" element={<AuthPage />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/dashboard" element={
+                  <ProtectedRoute>
+                    <Dashboard />
+                  </ProtectedRoute>
+                } />
+                <Route path="*" element={<Navigate to="/" />} />
+              </Routes>
+            </div>
           </div>
-        </div>
-      </Router>
+        </Router>
+      </MandamusProvider>
     </AuthProvider>
   );
 }

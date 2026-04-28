@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FileUp, CheckCircle2, Search, ChevronRight, Download, Edit3, ThumbsUp, RotateCcw, FileText, Save, ArrowRight, X } from 'lucide-react';
+import { useMandamus } from '../context/MandamusContext';
 import './Summarizer.css';
 
 /* ─── PROCESSING STAGES ─── */
@@ -99,7 +100,10 @@ const ProcessingOverlay = ({ currentStage, onComplete }) => {
 
 /* ─── MAIN SUMMARIZER ─── */
 export default function Summarizer({ onTabChange }) {
-  const [phase, setPhase] = useState('idle'); // idle | processing | results
+  const { state, updateState, reinitialize } = useMandamus();
+  const phase = state.summariser_status; 
+  const summaryData = state.summariser_output || {};
+
   const [currentStage, setCurrentStage] = useState('upload');
   const [editMode, setEditMode] = useState(false);
   const [approved, setApproved] = useState(false);
@@ -108,27 +112,9 @@ export default function Summarizer({ onTabChange }) {
   const fileInputRef = useRef(null);
   const [selectedFile, setSelectedFile] = useState(null);
 
-  /* Editable summary data */
-  const [summaryData, setSummaryData] = useState({
-    caseName: '',
-    caseId: '',
-    jurisdiction: '',
-    filing: '',
-    pendingDuration: '',
-    petitioner: '',
-    petitionerCounsel: '',
-    respondent: '',
-    respondentCounsel: '',
-    facts: [],
-    legalQuestions: [],
-    ipcSections: [],
-    evidence: [],
-    caseType: '',
-    isUndertrial: false,
-    confidenceScore: 0,
-    processingTime: 0,
-    extractionMethod: ''
-  });
+  const handleUpdateSummary = (updates) => {
+    updateState({ summariser_output: { ...summaryData, ...updates } });
+  };
 
   const handleFileSelect = (e) => {
     const file = e.target.files[0];
@@ -147,7 +133,7 @@ export default function Summarizer({ onTabChange }) {
       return;
     }
     
-    setPhase('processing');
+    updateState({ summariser_status: 'processing' });
     setCurrentStage('upload');
     setApproved(false);
     setEditMode(false);
@@ -187,7 +173,7 @@ export default function Summarizer({ onTabChange }) {
                 if (data.processing_status === 'failed') {
                    throw new Error(data.error);
                 } else if (data.processing_status === 'complete') {
-                   setSummaryData({
+                   const parsedData = {
                      caseName: data.case_id || 'UNKNOWN CASE',
                      caseId: data.case_id || 'UNKNOWN ID',
                      jurisdiction: data.court_name || 'UNKNOWN JURISDICTION',
@@ -206,9 +192,10 @@ export default function Summarizer({ onTabChange }) {
                      confidenceScore: data.confidence_score || 0,
                      processingTime: data.processing_time || 0,
                      extractionMethod: data.extraction_method || ''
-                   });
+                   };
+                   updateState({ summariser_output: parsedData, case_id: parsedData.caseId });
                    setCurrentStage('done');
-                   setTimeout(() => setPhase('results'), 1500);
+                   setTimeout(() => updateState({ summariser_status: 'complete' }), 1500);
                 } else {
                    const stageMap = {
                      uploading: 'upload',
@@ -232,7 +219,7 @@ export default function Summarizer({ onTabChange }) {
     } catch (err) {
       console.error(err);
       setErrorMsg(err.message || "An error occurred during processing.");
-      setPhase('idle');
+      updateState({ summariser_status: 'idle' });
     }
   };
 
@@ -245,6 +232,12 @@ export default function Summarizer({ onTabChange }) {
     setApproved(false);
     setEditMode(false);
     startProcessing();
+  };
+
+  const handleReinitialize = () => {
+    if (window.confirm("This will clear all case data including precedents, draft and schedule. Are you sure?")) {
+      reinitialize();
+    }
   };
 
   const handleDownload = () => {
@@ -278,7 +271,6 @@ CONFIDENCE: ${summaryData.confidenceScore}%`;
   };
 
   const handleSendToPrecedent = () => {
-    localStorage.setItem('mandamus_summary', JSON.stringify(summaryData));
     if (onTabChange) onTabChange('precedent');
   };
 
@@ -344,14 +336,21 @@ CONFIDENCE: ${summaryData.confidenceScore}%`;
             <circle cx="48" cy="17" r="3.2" fill="#e02020"/>
           </svg>
         </div>
-        <ProcessingOverlay currentStage={currentStage} onComplete={() => setPhase('results')} />
+        <ProcessingOverlay currentStage={currentStage} onComplete={() => updateState({ summariser_status: 'complete' })} />
       </div>
     );
   }
 
   /* ─── RESULTS STATE ─── */
+  if (phase === 'complete') {
   return (
     <div className="sr-page">
+
+      {/* ── CASE LOADED BANNER ── */}
+      <div style={{ background: '#e02020', color: '#fff', padding: '10px', textAlign: 'center', fontFamily: 'monospace', fontSize: '0.8rem', letterSpacing: '0.05em' }}>
+        CASE LOADED: {state.case_id} — 
+        <button onClick={handleReinitialize} style={{ marginLeft: '10px', background: '#0a0a0a', color: '#e02020', border: '1px solid #0a0a0a', padding: '4px 12px', cursor: 'pointer', fontFamily: 'monospace', fontWeight: 'bold' }}>REINITIALISE</button>
+      </div>
 
       {/* ── HEADER ── */}
       <div className="sr-header">
@@ -417,7 +416,7 @@ CONFIDENCE: ${summaryData.confidenceScore}%`;
               <input
                 className="sr-edit-input sr-edit-case-name"
                 value={summaryData.caseName}
-                onChange={e => setSummaryData({ ...summaryData, caseName: e.target.value })}
+                onChange={e => handleUpdateSummary({ caseName: e.target.value })}
               />
             ) : (
               <h2 className="sr-case-name">{summaryData.caseName}</h2>
@@ -427,11 +426,11 @@ CONFIDENCE: ${summaryData.confidenceScore}%`;
               {editMode ? (
                 <>
                   <input className="sr-edit-input sr-edit-inline" value={summaryData.caseId}
-                    onChange={e => setSummaryData({ ...summaryData, caseId: e.target.value })} />
+                    onChange={e => handleUpdateSummary({ caseId: e.target.value })} />
                   <input className="sr-edit-input sr-edit-inline" value={summaryData.jurisdiction}
-                    onChange={e => setSummaryData({ ...summaryData, jurisdiction: e.target.value })} />
+                    onChange={e => handleUpdateSummary({ jurisdiction: e.target.value })} />
                   <input className="sr-edit-input sr-edit-inline" value={summaryData.filing}
-                    onChange={e => setSummaryData({ ...summaryData, filing: e.target.value })} />
+                    onChange={e => handleUpdateSummary({ filing: e.target.value })} />
                 </>
               ) : (
                 <>
@@ -449,8 +448,8 @@ CONFIDENCE: ${summaryData.confidenceScore}%`;
               <span className="sr-party-role">PETITIONER</span>
               {editMode ? (
                 <>
-                  <input className="sr-edit-input" value={summaryData.petitioner || ''} onChange={e => setSummaryData({...summaryData, petitioner: e.target.value})} placeholder="Name" style={{marginBottom: '5px'}} />
-                  <input className="sr-edit-input" value={summaryData.petitionerCounsel || ''} onChange={e => setSummaryData({...summaryData, petitionerCounsel: e.target.value})} placeholder="Counsel" />
+                  <input className="sr-edit-input" value={summaryData.petitioner || ''} onChange={e => handleUpdateSummary({ petitioner: e.target.value})} placeholder="Name" style={{marginBottom: '5px'}} />
+                  <input className="sr-edit-input" value={summaryData.petitionerCounsel || ''} onChange={e => handleUpdateSummary({ petitionerCounsel: e.target.value})} placeholder="Counsel" />
                 </>
               ) : (
                 <>
@@ -463,8 +462,8 @@ CONFIDENCE: ${summaryData.confidenceScore}%`;
               <span className="sr-party-role">RESPONDENT</span>
               {editMode ? (
                 <>
-                  <input className="sr-edit-input" value={summaryData.respondent || ''} onChange={e => setSummaryData({...summaryData, respondent: e.target.value})} placeholder="Name" style={{marginBottom: '5px'}} />
-                  <input className="sr-edit-input" value={summaryData.respondentCounsel || ''} onChange={e => setSummaryData({...summaryData, respondentCounsel: e.target.value})} placeholder="Counsel" />
+                  <input className="sr-edit-input" value={summaryData.respondent || ''} onChange={e => handleUpdateSummary({ respondent: e.target.value})} placeholder="Name" style={{marginBottom: '5px'}} />
+                  <input className="sr-edit-input" value={summaryData.respondentCounsel || ''} onChange={e => handleUpdateSummary({ respondentCounsel: e.target.value})} placeholder="Counsel" />
                 </>
               ) : (
                 <>
@@ -487,7 +486,7 @@ CONFIDENCE: ${summaryData.confidenceScore}%`;
                     onChange={e => {
                       const f = [...summaryData.facts];
                       f[i] = e.target.value;
-                      setSummaryData({ ...summaryData, facts: f });
+                      handleUpdateSummary({ facts: f });
                     }}
                   />
                 ) : (
@@ -509,7 +508,7 @@ CONFIDENCE: ${summaryData.confidenceScore}%`;
                       onChange={e => {
                         const lq = [...summaryData.legalQuestions];
                         lq[i] = e.target.value;
-                        setSummaryData({ ...summaryData, legalQuestions: lq });
+                        handleUpdateSummary({ legalQuestions: lq });
                       }}
                     />
                   ) : q}
@@ -525,8 +524,8 @@ CONFIDENCE: ${summaryData.confidenceScore}%`;
                 <div className="sr-statute" key={i}>
                   {editMode ? (
                     <>
-                      <input className="sr-edit-input" value={statute.section || ''} onChange={e => { const s = [...summaryData.ipcSections]; s[i].section = e.target.value; setSummaryData({...summaryData, ipcSections: s}) }} style={{width: '100px', marginBottom: '5px'}} />
-                      <textarea className="sr-edit-textarea sr-edit-textarea-sm" value={statute.description || ''} onChange={e => { const s = [...summaryData.ipcSections]; s[i].description = e.target.value; setSummaryData({...summaryData, ipcSections: s}) }} />
+                      <input className="sr-edit-input" value={statute.section || ''} onChange={e => { const s = [...summaryData.ipcSections]; s[i].section = e.target.value; handleUpdateSummary({ ipcSections: s}) }} style={{width: '100px', marginBottom: '5px'}} />
+                      <textarea className="sr-edit-textarea sr-edit-textarea-sm" value={statute.description || ''} onChange={e => { const s = [...summaryData.ipcSections]; s[i].description = e.target.value; handleUpdateSummary({ ipcSections: s}) }} />
                     </>
                   ) : (
                     <>
@@ -600,4 +599,7 @@ CONFIDENCE: ${summaryData.confidenceScore}%`;
       </div>
     </div>
   );
+  }
+  
+  return null;
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { User, Bell, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useMandamus } from '../context/MandamusContext';
 import { signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { useNavigate } from 'react-router-dom';
@@ -8,7 +9,19 @@ import './FeaturesNavbar.css';
 
 const FeaturesNavbar = ({ onSelectFeature, activeFeature }) => {
   const { user } = useAuth();
+  const { state } = useMandamus();
   const navigate = useNavigate();
+
+  const isFeatureComplete = (id) => {
+    switch (id) {
+      case 'summariser': return state.summariser_status === 'complete';
+      case 'precedent': return state.selected_precedents && state.selected_precedents.length > 0;
+      case 'draft': return state.draft_status === 'approved';
+      case 'scheduler': return state.scheduler_status === 'scheduled';
+      case 'virtual': return state.virtual_hearing_status === 'active';
+      default: return false;
+    }
+  };
 
   const features = [
     { id: 'summariser', name: 'Summariser' },
@@ -34,13 +47,17 @@ const FeaturesNavbar = ({ onSelectFeature, activeFeature }) => {
       {/* Center: Feature nav capsule */}
       <nav className="features-capsule">
         {features.map((feature) => (
-          <button
-            key={feature.id}
-            onClick={() => onSelectFeature(feature.id)}
-            className={`feature-link ${activeFeature === feature.id ? 'active' : ''}`}
-          >
-            {feature.name}
-          </button>
+          <div key={feature.id} style={{ position: 'relative', display: 'inline-flex', justifyContent: 'center' }}>
+            <button
+              onClick={() => onSelectFeature(feature.id)}
+              className={`feature-link ${activeFeature === feature.id ? 'active' : ''}`}
+            >
+              {feature.name}
+            </button>
+            {isFeatureComplete(feature.id) && (
+              <div style={{ position: 'absolute', bottom: '6px', width: '4px', height: '4px', borderRadius: '50%', backgroundColor: '#00ff00', boxShadow: '0 0 5px #00ff00' }} />
+            )}
+          </div>
         ))}
       </nav>
 

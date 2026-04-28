@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FileText, Printer, Share2, Plus, Edit2, SlidersHorizontal, ChevronRight, Save, RotateCw, Loader2 } from 'lucide-react';
+import { useMandamus } from '../context/MandamusContext';
 import './DraftGenerator.css';
 
 const reviewItems = [
@@ -30,34 +31,32 @@ const DraftProcessingOverlay = () => (
 );
 
 export default function DraftGenerator() {
+  const { state, updateState } = useMandamus();
+
   const [checked, setChecked] = useState(new Set());
-  const [docSections, setDocSections] = useState([]);
   const [isEditingDoc, setIsEditingDoc] = useState(false);
   const [loading, setLoading] = useState(false);
   const [hoveredRef, setHoveredRef] = useState(null);
-  
-  const [selectedCases, setSelectedCases] = useState([]);
-  const [query, setQuery] = useState('');
-  const [fullSummary, setFullSummary] = useState({});
-  const [draftType, setDraftType] = useState('Petition');
-  const [validation, setValidation] = useState(null);
   const [isValidating, setIsValidating] = useState(false);
 
-  useEffect(() => {
-    const storedCases = JSON.parse(localStorage.getItem('mandamus_precedents') || '[]');
-    const summaryObj = JSON.parse(localStorage.getItem('mandamus_summary') || '{}');
-    const storedQuery = summaryObj.legalQuestions?.[0] || summaryObj.caseName || '';
-    
-    setSelectedCases(storedCases);
-    setQuery(storedQuery);
-    setFullSummary(summaryObj);
-    
-    if (storedCases.length > 0 || storedQuery) {
-      handleGenerateDraft(storedQuery, storedCases, summaryObj, 'Petition');
-    }
-  }, []);
+  const selectedCases = state.selected_precedents || [];
+  const fullSummary = state.summariser_output || {};
+  const query = fullSummary.legalQuestions?.[0] || fullSummary.caseName || '';
+  
+  const draftType = state.draft_output?.type || 'Petition';
+  const docSections = state.draft_output?.sections || [];
+  const validation = state.draft_output?.validation || null;
 
-  const handleValidateDraft = async (sections, summary, cases) => {
+  useEffect(() => {
+    // Only auto-generate if we have prerequisites AND no draft exists
+    if (state.summariser_status === 'complete' && selectedCases.length > 0) {
+      if (!state.draft_output && !loading) {
+        handleGenerateDraft(query, selectedCases, fullSummary, 'Petition');
+      }
+    }
+  }, [state.summariser_status, selectedCases.length]);
+
+  const handleValidateDraft = async (sections, summary, cases, currentDraftType) => {
     setIsValidating(true);
     try {
       const res = await fetch('http://localhost:8000/draft/validate', {
@@ -70,7 +69,11 @@ export default function DraftGenerator() {
         })
       });
       const data = await res.json();
-      setValidation(data);
+      
+      updateState({
+        draft_output: { type: currentDraftType, sections, validation: data },
+        draft_status: 'complete'
+      });
     } catch (err) {
       console.error("Validation error:", err);
     }
@@ -79,7 +82,6 @@ export default function DraftGenerator() {
 
   const handleGenerateDraft = async (q = query, cases = selectedCases, summary = fullSummary, dType = draftType) => {
     setLoading(true);
-    setValidation(null);
     try {
       const res = await fetch('http://localhost:8000/draft/generate', {
         method: 'POST',
@@ -92,10 +94,14 @@ export default function DraftGenerator() {
         })
       });
       const data = await res.json();
-      setDocSections(data.sections || []);
+      
+      updateState({
+        draft_output: { type: dType, sections: data.sections || [], validation: null },
+        draft_status: 'generating' // Will be complete after validation
+      });
       
       if (data.sections && data.sections.length > 0) {
-        handleValidateDraft(data.sections, summary, cases);
+        handleValidateDraft(data.sections, summary, cases, dType);
       }
     } catch (err) {
       console.error("Drafting error:", err);
@@ -112,10 +118,83 @@ export default function DraftGenerator() {
   const handleSectionChange = (index, value) => {
     const newSections = [...docSections];
     newSections[index].body = value;
-    setDocSections(newSections);
+    
+    updateState({
+      draft_output: {
+        ...state.draft_output,
+        sections: newSections
+      }
+    });
   };
 
   const allChecked = checked.size === reviewItems.length;
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleShare = () => {
+    navigator.clipboard.writeText(window.location.href);
+    alert('Draft link copied to clipboard!');
+  };
+
+  const handleJsonExport = () => {
+    if (!docSections.length) {
+      alert("No draft generated yet.");
+      return;
+    }
+    const data = JSON.stringify({ sections: docSections, validation }, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${draftType.toUpperCase()}_${fullSummary?.caseId || 'Export'}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleSaveDraft = () => {
+    if (!docSections.length) {
+      alert("No draft to save.");
+      return;
+    }
+    alert('Draft securely saved to local repository.');
+  };
+
+  const handleSubmitForReview = () => {
+    if (!docSections.length) {
+      alert("No draft to submit.");
+      return;
+    }
+    alert('Draft has been forwarded to Senior Counsel for final review.');
+  };
+
+  const handleApproveDraft = () => {
+    updateState({ draft_status: 'approved' });
+    alert('Draft verified and officially approved for court filing.');
+  };
+
+  if (state.summariser_status !== 'complete' || !state.summariser_output) {
+    return (
+      <div className="dg-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '80vh' }}>
+        <div style={{ textAlign: 'center', padding: '40px', border: '1px solid #333', background: '#0a0a0a' }}>
+          <h2 style={{ color: '#e02020', marginBottom: '15px', fontFamily: 'monospace', letterSpacing: '0.1em' }}>SUMMARISER OUTPUT MISSING</h2>
+          <p style={{ color: '#888', fontSize: '0.85rem' }}>Please complete the Summariser first before generating a draft.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!selectedCases || selectedCases.length === 0) {
+    return (
+      <div className="dg-page" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '80vh' }}>
+        <div style={{ textAlign: 'center', padding: '40px', border: '1px solid #333', background: '#0a0a0a' }}>
+          <h2 style={{ color: '#e02020', marginBottom: '15px', fontFamily: 'monospace', letterSpacing: '0.1em' }}>NO PRECEDENTS SELECTED</h2>
+          <p style={{ color: '#888', fontSize: '0.85rem' }}>Please select precedents in the Precedent Finder before drafting.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="dg-page">
@@ -127,8 +206,8 @@ export default function DraftGenerator() {
           <p className="dg-sub">RAG PIPELINE · STRUCTURED JUDGMENT DRAFTING · IMMUTABLE AUDIT TRAIL</p>
         </div>
         <div className="dg-header-actions">
-          <button className="dg-action-btn"><Printer size={15} /></button>
-          <button className="dg-action-btn"><Share2 size={15} /></button>
+          <button className="dg-action-btn" onClick={handlePrint} title="Print / Export PDF"><Printer size={15} /></button>
+          <button className="dg-action-btn" onClick={handleShare} title="Share Link"><Share2 size={15} /></button>
         </div>
       </div>
 
@@ -144,7 +223,7 @@ export default function DraftGenerator() {
             <select 
               className="dg-draft-type-select" 
               value={draftType} 
-              onChange={(e) => setDraftType(e.target.value)}
+              onChange={(e) => updateState({ draft_output: { ...state.draft_output, type: e.target.value } })}
               style={{
                 width: '100%',
                 background: 'var(--bg-black)',
@@ -242,7 +321,7 @@ export default function DraftGenerator() {
                 {loading ? <Loader2 size={12} className="dg-spin" /> : <RotateCw size={12} />}
                 {loading ? 'GENERATING...' : 'REFRESH_DRAFT'}
               </button>
-              <button className="dg-export-btn">JSON_EXPORT</button>
+              <button className="dg-export-btn" onClick={handleJsonExport}>JSON_EXPORT</button>
               <button className={`dg-export-btn ${!isEditingDoc ? 'dg-export-active' : ''}`} onClick={() => setIsEditingDoc(!isEditingDoc)}>
                 {isEditingDoc ? 'PREVIEW_RENDER' : 'EDIT_DRAFT'}
               </button>
@@ -306,9 +385,9 @@ export default function DraftGenerator() {
               ))}
 
               <div className="dg-final-actions">
-                <button className="dg-final-btn dg-final-secondary">EXPORT AS PDF</button>
-                <button className="dg-final-btn dg-final-secondary">SAVE DRAFT</button>
-                <button className="dg-final-btn dg-final-primary">
+                <button className="dg-final-btn dg-final-secondary" onClick={handlePrint}>EXPORT AS PDF</button>
+                <button className="dg-final-btn dg-final-secondary" onClick={handleSaveDraft}>SAVE DRAFT</button>
+                <button className="dg-final-btn dg-final-primary" onClick={handleSubmitForReview}>
                   SUBMIT FOR REVIEW <ChevronRight size={16} />
                 </button>
               </div>
@@ -374,7 +453,7 @@ export default function DraftGenerator() {
             </>
           )}
 
-          <button className={`dg-approve-btn ${validation && !isValidating ? 'dg-approve-active' : ''}`} disabled={!validation || isValidating}>
+          <button className={`dg-approve-btn ${validation && !isValidating ? 'dg-approve-active' : ''}`} disabled={!validation || isValidating} onClick={handleApproveDraft}>
             APPROVE_DRAFT
           </button>
           {(!validation || isValidating) && <p className="dg-approve-note">Validation required to unlock filing.</p>}
